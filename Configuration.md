@@ -1,0 +1,72 @@
+# Configuration
+
+Wingman reads settings from `.env` in the repository root, or from the process environment. Settings are read once at startup; restart after changing them.
+
+## Models
+
+The fast and strong models use the OpenAI Chat Completions API, so any compatible server works. Include the `/v1` path in their base URLs; for Ollama that's `http://localhost:11434/v1`. Leave `STRONG_MODEL_BASE_URL` empty to use OpenAI's own endpoint, which then uses the Responses API.
+
+The classifier is different. Routing uses [`@langchain/typesafe`](https://www.npmjs.com/package/@langchain/typesafe), which calls a TypeSafe classification API at `<DECISIONS_MODEL_BASE_URL>/v1/systemone`. Give its base URL **without** `/v1`.
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `DECISIONS_MODEL_BASE_URL` | Yes | Base URL of the TypeSafe-compatible classifier, without `/v1`. |
+| `DECISIONS_MODEL_NAME` | Yes | Classifier model. |
+| `DECISIONS_MODEL_API_KEY` | Yes | API key for the classifier. |
+| `FAST_MODEL_BASE_URL` | Yes | Base URL of the fast model, including `/v1`. |
+| `FAST_MODEL_NAME` | Yes | Model for simple requests. |
+| `FAST_MODEL_API_KEY` | No | API key for the fast model. |
+| `STRONG_MODEL_BASE_URL` | No | Base URL of the strong model, including `/v1`. Empty means OpenAI. |
+| `STRONG_MODEL_NAME` | Yes | Model for tool use and multi-step work. Must support tool calling. |
+| `STRONG_MODEL_API_KEY` | No | API key for the strong model. Required for OpenAI. |
+
+## Storage and scheduling
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `POSTGRES_CONNECTION_STRING` | When scheduling | Enables durable conversations. Without it, conversations are kept in memory and lost on restart. |
+| `SCHEDULER_ENABLED` | No | `true` enables [scheduled tasks](Scheduled-Tasks). Requires Postgres. |
+| `WINGMAN_HOME` | No | Directory holding `.env`, `skills/`, `mcp.config.json` and `memory.lbug`. Defaults to the repository root. |
+
+## HTTP server
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `WINGMAN_API_TOKEN` | Yes | Bearer token every request must send. The server won't start without it. |
+| `PORT` | No | Port to listen on. Default `3000`. The server always binds to `127.0.0.1`. |
+| `WEB_ORIGIN` | No | Origin allowed by CORS. Default `http://localhost:5173`. |
+
+## Example setups
+
+### Everything local with Ollama
+
+```bash
+DECISIONS_MODEL_BASE_URL=<classifier-url>
+DECISIONS_MODEL_NAME=<classifier-model>
+DECISIONS_MODEL_API_KEY=<classifier-api-key>
+FAST_MODEL_BASE_URL=http://localhost:11434/v1
+FAST_MODEL_NAME=<small-ollama-model>
+STRONG_MODEL_BASE_URL=http://localhost:11434/v1
+STRONG_MODEL_NAME=<tool-calling-ollama-model>
+```
+
+### Local fast model, OpenAI for hard tasks
+
+```bash
+FAST_MODEL_BASE_URL=http://localhost:11434/v1
+FAST_MODEL_NAME=<small-ollama-model>
+STRONG_MODEL_BASE_URL=
+STRONG_MODEL_NAME=<openai-model>
+STRONG_MODEL_API_KEY=sk-...
+```
+
+The router can switch models between turns of the same conversation.
+
+## Files in `WINGMAN_HOME`
+
+| Path | Purpose |
+| --- | --- |
+| `.env` | Settings. Never commit it. |
+| `skills/` | [Skills](Writing-Skills), one folder per skill. |
+| `mcp.config.json` | [MCP servers](MCP-Servers). |
+| `memory.lbug` | The [memory](Memory) graph database, created automatically. |

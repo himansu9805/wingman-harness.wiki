@@ -10,7 +10,7 @@ Every request needs:
 Authorization: Bearer <WINGMAN_API_TOKEN>
 ```
 
-A missing or wrong token returns `403` (changing to `401`, see [#3](https://github.com/himansu9805/wingman-harness/issues/3)).
+A missing or wrong token returns `401 Unauthorized`.
 
 ## Threads
 
@@ -54,7 +54,7 @@ Streams use Server-Sent Events: blocks of `event: <name>` and `data: <json>`.
 
 | Event | Data | Notes |
 | --- | --- | --- |
-| `route` | `{ type, choice, confidence }` | `choice` is `fast` or `powerful`. |
+| `route` | `{ type, choice, confidence, probabilities? }` | `choice` is `fast` or `powerful`; optional probabilities retain the classifier's original numbers. |
 | `tool_call` | `{ type, name, args }` | A tool call. |
 | `skill` | `{ type, name }` | A skill being loaded. |
 | `memory` | `{ type, name, args }` | A memory tool call. |
@@ -64,6 +64,8 @@ Streams use Server-Sent Events: blocks of `event: <name>` and `data: <json>`.
 
 Every stream ends with exactly one of `approval`, `done` or `error`. Errors before streaming begins are returned as normal JSON responses with a status code.
 
+The `route` event preserves raw confidence and candidate probabilities. A valid zero confidence does not mean classification failed. The CLI displays probabilities as percentages; they express preference between routes, rather than a guarantee of a correct answer. Older saved route state may omit `probabilities`. Classifier failures propagate as errors, without a silent routing fallback.
+
 The browser's `EventSource` only supports GET, so use a fetch-based client such as `@microsoft/fetch-event-source`.
 
 ## Status codes
@@ -71,7 +73,7 @@ The browser's `EventSource` only supports GET, so use a fetch-based client such 
 | Code | Meaning |
 | --- | --- |
 | `400` | Invalid thread id or body, or `resume` answers that don't match the pending approvals |
-| `403` | Missing or wrong token |
+| `401` | Missing or wrong token |
 | `409` | A turn is already running on this thread, or `resume` was called with nothing pending |
 
 ## The approval round trip
@@ -108,7 +110,7 @@ curl -N http://127.0.0.1:3000/threads/demo/messages \
 
 ```text
 event: route
-data: {"type":"route","choice":"powerful","confidence":0.54}
+data: {"type":"route","choice":"powerful","confidence":0.54,"probabilities":{"fast":0.1,"powerful":0.9}}
 
 event: tool_call
 data: {"type":"tool_call","name":"exec_bash_command","args":{"command":"uptime"}}

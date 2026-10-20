@@ -6,7 +6,7 @@ Wingman reads settings from `.env` in the repository root, or from the process e
 
 The fast and strong models use the OpenAI Chat Completions API, so any compatible server works. Include the `/v1` path in their base URLs; for Ollama that's `http://localhost:11434/v1`. Leave `STRONG_MODEL_BASE_URL` empty to use OpenAI's own endpoint, which then uses the Responses API.
 
-The classifier is different. Routing uses [`@langchain/typesafe`](https://www.npmjs.com/package/@langchain/typesafe), which calls a TypeSafe classification API at `<DECISIONS_MODEL_BASE_URL>/v1/systemone`. Give its base URL **without** `/v1`.
+The classifier is different. Routing uses [`@langchain/typesafe`](https://www.npmjs.com/package/@langchain/typesafe), which calls a TypeSafe classification API at `<DECISIONS_MODEL_BASE_URL>/v1/systemone`. Give its base URL **without** `/v1`. Compatible Ollama installations can serve this endpoint locally. The issue #9 investigation verified Ollama 0.40.6 with `tev1:0.8b`; do not assume support based on port 11434 alone.
 
 | Variable | Required | Description |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ STRONG_MODEL_NAME=<openai-model>
 STRONG_MODEL_API_KEY=sk-...
 ```
 
-The router can switch models between turns of the same conversation.
+The router can switch models between turns of the same conversation. It uses the returned `choice`, without a confidence threshold. The CLI shows candidate probabilities and the API retains those raw values alongside confidence. Low confidence is a successful but uncertain classification; classifier errors fail the turn.
 
 ## Files in `WINGMAN_HOME`
 

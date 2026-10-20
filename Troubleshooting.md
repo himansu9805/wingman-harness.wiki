@@ -46,7 +46,7 @@ npm install -D chokidar@^5.0.0 -w @wingman/server
 
 ### The server doesn't pick up changes to core
 
-The server runs core's built `dist/`, and `dev:server` doesn't rebuild core yet ([#6](https://github.com/himansu9805/wingman-harness/issues/6)). Rebuild core; the server restarts on its own:
+Run `npm run dev:server` from the repository root. It builds core first, then watches core and server source changes. Core's watcher rebuilds JavaScript; if exported types change, rebuild its declarations before type-checking:
 
 ```bash
 npm run build -w @wingman/core
@@ -74,7 +74,7 @@ Expected: the Nest CLI relies on TypeScript's JavaScript API, which TypeScript 7
 
 ## API
 
-### `403` on every request
+### `401` on every request
 
 The `Authorization: Bearer <token>` header is missing or doesn't match `WINGMAN_API_TOKEN`. Check for stray quotes or whitespace in `.env`.
 
@@ -98,7 +98,9 @@ Known issue with small models, tracked in [#5](https://github.com/himansu9805/wi
 
 ### `route` events show `confidence: 0`
 
-The classifier may be failing and the router falling back. Check that `DECISIONS_MODEL_BASE_URL` points at a TypeSafe-compatible classifier (see [Configuration](Configuration#models)). Tracked in [#9](https://github.com/himansu9805/wingman-harness/issues/9).
+Zero is a valid classifier confidence value. Older CLI builds displayed confidence with two decimal places, so `0.0003665` appeared as `0.00`. The CLI now displays candidate probabilities instead; the API preserves raw confidence and probabilities. A probability describes preference between routes, not answer correctness.
+
+The installed routing middleware does not silently fall back. HTTP errors, connection failures, timeouts and invalid classifier responses fail the turn. Check the endpoint and error details separately; do not diagnose a classifier failure from confidence alone. See [Configuration](Configuration#models).
 
 ### The agent says it can't run commands or browse
 

@@ -49,7 +49,7 @@ The tools available are the local ones (shell, memory, scheduler, `load_skill`) 
 | `getPendingApprovals` | Lists what a thread is paused on. |
 | `declinePending` | Declines anything left pending by an abandoned turn. |
 
-Progress (route choice, tool calls, skills, memory use) is reported through an `onEvent` callback. The CLI prints the events; the server writes them to the SSE stream.
+Progress (route choice, raw confidence and candidate probabilities, tool calls, skills, memory use) is reported through an `onEvent` callback. The CLI prints the events; the server writes them to the SSE stream.
 
 ## Pausing and resuming
 

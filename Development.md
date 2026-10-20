@@ -18,9 +18,10 @@ Run from the repository root.
 | Command | Description |
 | --- | --- |
 | `npm run dev:cli` | Run the CLI from source with `tsx`. |
-| `npm run dev:server` | Build the server and run it, restarting on changes in `apps/server`. |
+| `npm run dev:server` | Build core first, then watch core and server source files and restart on changes. |
 | `npm run build` | Build core, then the CLI and server. |
 | `npm run typecheck` | Type-check every workspace. |
+| `npm test` | Build the required packages and run core, CLI and HTTP tests. |
 | `npm start -w @wingman/cli` | Run the built CLI. |
 | `npm start -w @wingman/server` | Run the built server. |
 
@@ -40,7 +41,9 @@ Run from the repository root.
 | `types` | `dist/index.d.ts` | Type-checking the CLI and server |
 | `default` | `dist/index.js` | The built CLI and the server |
 
-So the CLI and server type-check against core's **built** output. After a fresh clone or a change to core, run `npm run build -w @wingman/core`.
+So the CLI and server type-check against core's **built** output. After a fresh clone or a change to core's exported types, run `npm run build -w @wingman/core`. The development watcher updates JavaScript but does not regenerate declarations.
+
+`@wingman/core/turns` exposes turn operations without initializing models or database-backed tools. The server injects an `AGENT_RUNTIME` provider for agent creation and shutdown, allowing HTTP tests to replace external services while retaining the real handlers.
 
 **The server** is compiled with SWC, not the Nest CLI:
 
@@ -77,7 +80,7 @@ gh pr merge --squash --auto
 The `main` ruleset requires:
 
 - a pull request (no approvals needed while there's a single maintainer)
-- the **Build and type-check** CI check to pass
+- the **Build and type-check** CI check to pass, including automated tests
 - all review conversations resolved
 - squash merging and linear history
 
@@ -92,8 +95,8 @@ Force pushes to `main` and deleting it are blocked, and nobody can bypass these 
 
 ## Testing
 
-There are no automated tests yet; see [#10](https://github.com/himansu9805/wingman-harness/issues/10). Until then, check changes by hand:
+Run `npm test` from the repository root. The suites cover shell rules, turn events, real graph approvals, CLI probability formatting and the HTTP API. Tests use a scripted model and in-memory checkpointer; no `.env`, model endpoint, database or MCP service is needed. HTTP tests use temporary localhost ports and SWC-compiled NestJS code.
 
-- `npm run typecheck` and `npm run build`
-- the CLI for agent behaviour
-- the Bruno collection or `curl` for the API (see [HTTP API](HTTP-API))
+The required CI job runs the build, type-check and tests. For suite descriptions and focused commands, see [Automated tests](https://github.com/himansu9805/wingman-harness/blob/main/docs/testing.md).
+
+Use the CLI or the Bruno collection for additional live-model checks (see [HTTP API](HTTP-API)).

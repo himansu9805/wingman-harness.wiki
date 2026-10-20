@@ -84,7 +84,7 @@ npm run dev:cli
 
 Try these:
 
-1. `what's 23 * 47?`: a simple question, routed to the fast model.
+1. `what's 23 * 47?`: a simple question, normally routed to the fast model; the classifier determines the actual route.
 2. `run df -h and tell me how full my disk is`: the agent asks to run `df -h`; answer `y`.
 3. `write me a haiku about the monsoon`: the agent loads the `haiku-writer` skill.
 4. `remember that I work on Wingman Harness`, then `what do you know about me?`

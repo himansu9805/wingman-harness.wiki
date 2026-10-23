@@ -48,8 +48,10 @@ The tools available are the local ones (shell, memory, scheduler, `load_skill`) 
 | `runUntilDone` | Starts a turn and keeps answering approvals through a callback until it's done. Used by the CLI. |
 | `getPendingApprovals` | Lists what a thread is paused on. |
 | `declinePending` | Declines anything left pending by an abandoned turn. |
+| `getThreadMessages` | Reads user-visible history and matches results to assistant tool calls. |
+| `deleteThreadState` | Removes saved thread state through the public checkpointer API. |
 
-Progress (route choice, raw confidence and candidate probabilities, tool calls, skills, memory use) is reported through an `onEvent` callback. The CLI prints the events; the server writes them to the SSE stream.
+Progress (route choice, raw confidence and candidate probabilities, tool calls and results, skills, memory use) is reported through an `onEvent` callback. The CLI prints the events; the server writes them to the SSE stream.
 
 ## Pausing and resuming
 
@@ -63,12 +65,22 @@ See [Command Approval and Security](Command-Approval-and-Security) for the rules
 
 | Store | Contents | Scope |
 | --- | --- | --- |
+| Postgres `threads` | Titles, timestamps and retryable deletion markers for API-created conversations | Per API thread |
 | Postgres checkpoint tables (`checkpoints`, `checkpoint_blobs`, `checkpoint_writes`, `checkpoint_migrations`) | Conversation state, including pending approvals | Per thread |
 | Postgres `task_runs` and Agenda's tables | Scheduled jobs and their run history | Global |
 | `memory.lbug` (LadybugDB) | Long-term facts | Global, shared by every thread |
 
-Without `POSTGRES_CONNECTION_STRING`, conversation state is kept in memory with LangGraph's `MemorySaver` and is lost on restart.
+Current startup settings require `POSTGRES_CONNECTION_STRING`. The checkpointer implementation retains an in-memory fallback, but it is not a supported substitute for the API catalogue. Tests inject in-memory stores explicitly.
 
 ## Shutdown
 
 `shutdown()` in core closes, in order: the scheduler, MCP connections, the checkpointer's connection pool, and the memory graph. The scheduler goes first so a finishing scheduled turn can still save its state.
+
+
+## API catalogue and conversation state
+
+The server creates an API catalogue entry before any message can be sent. The first user message supplies its title. The catalogue holds no duplicated conversation messages: history is read from graph checkpoints and normalized by core. CLI and scheduled threads are outside the API catalogue; experimental checkpoint-only histories are not imported.
+
+Send, resume and delete share a per-thread mutation lock within one server process. DELETE marks metadata as deleting, removes checkpoint state, then removes the catalogue entry. If either cleanup step fails, retrying DELETE can finish it; marked threads are hidden from lists and reject normal use. This does not delete global graph memory or scheduled tasks.
+
+The server owns and closes the catalogue connection pool. See [HTTP API](HTTP-API) for the public lifecycle, pagination and response formats.

@@ -9,7 +9,7 @@ This guide takes you from a fresh clone to a working CLI and API. For a shorter 
 | Node.js 22.12 or newer | Developed on Node 25. The server loads the ES-module core with `require()`, which needs a recent Node. |
 | An OpenAI-compatible chat endpoint | [Ollama](https://ollama.com) for a fully local setup, or OpenAI. |
 | A TypeSafe-compatible classifier endpoint | Used to route each turn. See [Configuration → Models](Configuration#models). |
-| PostgreSQL | Optional for the CLI, recommended for the server, required for scheduled tasks. |
+| PostgreSQL | Required by current startup settings; stores API thread metadata, conversation checkpoints and optional scheduled tasks. |
 
 ## 2. Install
 
@@ -38,14 +38,14 @@ ollama pull <fast-model>
 
 Small local models work, but they follow instructions more literally. If the agent seems reluctant to use tools, try a larger strong model.
 
-## 4. Start Postgres (optional)
+## 4. Start Postgres
 
 Postgres keeps conversations and pending approvals across restarts, and stores scheduled jobs. The quickest way is Docker:
 
 ```bash
 docker run -d --name wingman-postgres -p 5432:5432 \
   -e POSTGRES_USER=wingman -e POSTGRES_PASSWORD=wingman -e POSTGRES_DB=wingman \
-  postgres:17
+  postgres:18
 ```
 
 Wingman creates its tables on first start.
@@ -95,16 +95,23 @@ Try these:
 npm run dev:server
 ```
 
-In another terminal:
+In another terminal, create a thread and copy the returned ID. The curl examples assume `WINGMAN_API_TOKEN` is exported in that terminal:
 
 ```bash
-curl -N http://127.0.0.1:3000/threads/hello/messages \
+curl http://127.0.0.1:3000/threads \
   -H "Authorization: Bearer $WINGMAN_API_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"message": "what is the capital of France?"}'
+  -d '{}'
+
+export THREAD_ID='<returned-id>'
+
+curl -N "http://127.0.0.1:3000/threads/$THREAD_ID/messages" \
+  -H "Authorization: Bearer $WINGMAN_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"message":"what is the capital of France?"}'
 ```
 
-You should see a `route` event followed by `done`. Continue with the [HTTP API](HTTP-API) guide, or open the Bruno collection in `apps/server/bruno`.
+You should see a `route` event followed by `done`. Unknown thread IDs return 404; create the thread first. Continue with the [HTTP API](HTTP-API), or open `apps/server/bruno` and run **0 Create thread** before the other requests.
 
 ## Next steps
 

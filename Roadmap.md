@@ -9,6 +9,8 @@ Planned work is tracked in [GitHub issues](https://github.com/himansu9805/wingma
 - NestJS API streaming turns as Server-Sent Events
 - Durable conversations and approvals in Postgres
 - CI and a protected `main` branch
+- [#2](https://github.com/himansu9805/wingman-harness/issues/2): explicit thread creation, catalogue, history and deletion
+- [#4](https://github.com/himansu9805/wingman-harness/issues/4): streamed tool results with call identifiers
 - [#9](https://github.com/himansu9805/wingman-harness/issues/9): routing diagnostics and CLI probability display
 - [#3](https://github.com/himansu9805/wingman-harness/issues/3): authentication errors return 401
 - [#6](https://github.com/himansu9805/wingman-harness/issues/6): server development watches core changes
@@ -18,8 +20,6 @@ Planned work is tracked in [GitHub issues](https://github.com/himansu9805/wingma
 
 | Issue | Summary |
 | --- | --- |
-| [#2](https://github.com/himansu9805/wingman-harness/issues/2) | Thread list and history endpoints |
-| [#4](https://github.com/himansu9805/wingman-harness/issues/4) | Stream `tool_result` events with tool output |
 | [#8](https://github.com/himansu9805/wingman-harness/issues/8) | React web app |
 
 ## Later

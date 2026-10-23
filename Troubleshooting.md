@@ -14,9 +14,9 @@ The server needs a token. Add one to `.env`:
 node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))'
 ```
 
-### `POSTGRES_CONNECTION_STRING is required when SCHEDULER_ENABLED=true`
+### `POSTGRES_CONNECTION_STRING` is missing
 
-Scheduling needs Postgres. Set the connection string, or set `SCHEDULER_ENABLED=false`.
+Current startup settings require a Postgres connection string even when scheduling is disabled. The API catalogue and graph checkpoints use it. Set it to the reachable database, for example the Docker-published port.
 
 ### `memory.lbug.wal does not match the current database`
 
@@ -32,7 +32,7 @@ npm rebuild @ladybugdb/core
 
 ### `[checkpointer] POSTGRES_CONNECTION_STRING is not set; threads are kept in memory only.`
 
-Not an error. Without Postgres, conversations are lost on restart. Set `POSTGRES_CONNECTION_STRING` to keep them.
+The checkpointer retains an in-memory fallback, but current application settings require Postgres and the API catalogue is database-backed. Configure `POSTGRES_CONNECTION_STRING`; do not treat the fallback as a supported server mode.
 
 ## Development
 
@@ -73,6 +73,18 @@ Expected: the Nest CLI relies on TypeScript's JavaScript API, which TypeScript 7
 `main` is protected. Push a branch and open a pull request. See [Development](Development#making-a-change).
 
 ## API
+
+### `404 Thread not found; create it with POST /threads`
+
+Create a thread with `POST /threads` and use the returned ID. Sending to arbitrary IDs no longer creates them. In Bruno, run **0 Create thread** first. Old checkpoint-only conversations, CLI sessions and scheduled jobs do not appear in the API catalogue.
+
+### `409 Thread deletion is incomplete; retry DELETE`
+
+The server marked the thread as deleting but cleanup failed. It stays hidden from the catalogue and rejects normal requests. Retry `DELETE /threads/:id`; repeating deletion is safe and does not run pending commands.
+
+### Invalid pagination cursor
+
+Use a cursor returned by the matching endpoint, unchanged. History cursors belong to one thread and checkpoint snapshot. Refresh without a cursor if a snapshot is unavailable.
 
 ### `401` on every request
 

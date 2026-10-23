@@ -24,7 +24,7 @@ The classifier is different. Routing uses [`@langchain/typesafe`](https://www.np
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `POSTGRES_CONNECTION_STRING` | When scheduling | Enables durable conversations. Without it, conversations are kept in memory and lost on restart. |
+| `POSTGRES_CONNECTION_STRING` | Yes | Required by current settings; stores API catalogue entries, durable conversations and scheduled jobs. |
 | `SCHEDULER_ENABLED` | No | `true` enables [scheduled tasks](Scheduled-Tasks). Requires Postgres. |
 | `WINGMAN_HOME` | No | Directory holding `.env`, `skills/`, `mcp.config.json` and `memory.lbug`. Defaults to the repository root. |
 

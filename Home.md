@@ -23,7 +23,11 @@ The [README](https://github.com/himansu9805/wingman-harness#readme) covers the q
 
 ## Under the hood
 
+- **[Model Routing](Model-Routing):** route probabilities, confidence and classifier errors.
+- **[Testing](Testing):** automated suites, focused commands and Postgres integration.
 - **[Architecture](Architecture):** packages, the agent loop, routing, and how turns pause and resume.
 - **[Development](Development):** working on the code, the build setup and the contribution flow.
 - **[Troubleshooting](Troubleshooting):** fixes for problems we've run into.
 - **[Roadmap](Roadmap):** what's planned next.
+
+Detailed documentation lives in this wiki during pre-release development. A detailed repository `docs/` directory is planned for v1.0.0.

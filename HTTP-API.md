@@ -158,11 +158,35 @@ Mutation locking currently applies within one server process. Multiple API worke
 
 ## Bruno collection
 
-Open `apps/server/bruno`, select `local`, and set the `token` secret. Run:
 
-1. **0 Create thread**: saves the returned ID.
-2. **1 Pending**, then **2 Send message**.
-3. **3 Approve** or **4 Deny**, as alternatives for the same approval.
-4. **5 History**, **6 List threads**, then **7 Delete thread**.
+Open `apps/server/bruno`, select `local`, and set its secret `token` to
+`WINGMAN_API_TOKEN`. `threadId` starts empty: run **0 Create thread** first.
+Its post-response script saves `res.getBody().id` with `bru.setEnvVar`.
 
-Do not blindly run both approval requests on the same approval. For the “resume with nothing pending” error test, create a fresh thread first. Unknown IDs now return 404. The [tracked thread guide](https://github.com/himansu9805/wingman-harness/blob/main/docs/threads.md) contains additional manual checks.
+1. Run **0 Create thread**, then **1 Pending** (initially `[]`).
+2. Run **2 Send message**. If it pauses, run Pending again, then choose
+   **3 Approve** or **4 Deny**. These are alternatives, not consecutive steps
+   for the same approval. Send again to obtain another approval to test the
+   other branch. The send script captures the first approval ID; for multiple
+   approvals, supply all IDs from Pending in the resume body.
+3. Run **5 History**, then **6 List threads**. Check the title and message/tool
+   result shapes. To check pagination, lower the limit and append the returned
+   `cursor` query parameter manually. Write a new message between history
+   page requests and confirm older pages still use the original snapshot.
+4. Run **7 Delete thread** twice; both should return `204`. History and Pending
+   for that ID should now return `404`, and List should omit it.
+5. Run **errors/Unknown thread** independently for `404`, and
+   **errors/No token** for `401`. For **errors/Empty message**, create a thread
+   first and expect `400`.
+6. For **errors/Resume with nothing pending**, run **0 Create thread**
+   immediately beforehand, before sending or requesting approvals. Expect
+   `409` on this fresh, existing thread. No pre-request creation is needed.
+
+Run these requests interactively; a blind collection run would execute both
+approval branches and the error cases on the same evolving thread. The
+[automated testing guide](Testing) covers the existing test commands and
+isolation strategy. Live Bruno checks require the configured server and its
+external services.
+
+Per-thread mutation locking currently applies within one server process. Running
+multiple API workers against the same database requires shared locking.

@@ -98,11 +98,11 @@ Force pushes to `main` and deleting it are blocked, and nobody can bypass these 
 
 Run `npm test` from the repository root. The suites cover shell rules, turn events, approvals, history conversion, catalogue behaviour, CLI formatting and the HTTP API. Tests use a scripted model and in-memory checkpointer; no `.env`, model endpoint, database or MCP service is needed. HTTP tests use temporary localhost ports and SWC-compiled NestJS code.
 
-The required CI job runs the build, type-check, default tests and a Postgres integration suite against a disposable Postgres 18 service. For suite descriptions and focused commands, see [Automated tests](https://github.com/himansu9805/wingman-harness/blob/main/docs/testing.md).
+The required CI job runs the build, type-check, default tests and a Postgres integration suite against a disposable Postgres 18 service. For suite descriptions and focused commands, see [Automated tests](Testing).
 
 Use the CLI or the Bruno collection for additional live-model checks (see [HTTP API](HTTP-API)).
 
 
 The Postgres suite is separate from `npm test`. Set `TEST_POSTGRES_CONNECTION_STRING`, then run `npm run test:postgres`. It creates and removes a unique schema, verifies catalogue and approval persistence across reconnection, resumes the saved turn and checks deletion. It does not read `.env` automatically or require live models/MCP services.
 
-The [tracked thread guide](https://github.com/himansu9805/wingman-harness/blob/main/docs/threads.md) records the breaking explicit-creation contract. Keep the Bruno collection, tests and API documentation together when that contract changes.
+The [thread API guide](HTTP-API) records the breaking explicit-creation contract. Keep the Bruno collection, tests and API documentation together when that contract changes.

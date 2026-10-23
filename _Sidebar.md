@@ -16,6 +16,8 @@
 
 **Under the hood**
 - [Architecture](Architecture)
+- [Model Routing](Model-Routing)
+- [Testing](Testing)
 - [Development](Development)
 - [Troubleshooting](Troubleshooting)
 - [Roadmap](Roadmap)

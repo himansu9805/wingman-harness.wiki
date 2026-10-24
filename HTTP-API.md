@@ -133,6 +133,6 @@ Open `apps/server/bruno`, select `local`, and set its secret `token`.
 
 Use the collection interactively. Long-lived subscriptions and alternative approval branches are not suited to a blind sequential collection run.
 
-## Run timing and token usage (in development)
+## Run timing and token usage
 
-See [Run Metadata](Run-Metadata) for the backend contract being implemented in #26, including `GET /threads/:threadId/runs`, durable SSE metadata snapshots, approval waiting, and provider token counts. This contract requires the feature branch until merged.
+See [Run Metadata](Run-Metadata) for the backend contract implemented in #26, including `GET /threads/:threadId/runs`, durable SSE metadata snapshots, approval waiting, and provider token counts. Available on `main` since PR #27.

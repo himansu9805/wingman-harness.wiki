@@ -1,6 +1,6 @@
 # Run metadata
 
-Implementation for [issue #26](https://github.com/himansu9805/wingman-harness/issues/26) is in development on `feat/26-run-metadata`. These endpoints and fields require that branch until it merges into `main`.
+Implemented in [PR #27](https://github.com/himansu9805/wingman-harness/pull/27) for [issue #26](https://github.com/himansu9805/wingman-harness/issues/26). Available on `main`.
 
 The server persists execution timing and provider-reported token usage in the thread event journal. Clients consume authoritative backend values; they should not infer processing time or tokens from a browser timer or response length.
 

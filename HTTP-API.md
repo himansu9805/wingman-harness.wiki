@@ -132,3 +132,7 @@ Open `apps/server/bruno`, select `local`, and set its secret `token`.
 5. Use **5 History**, **6 List threads**, and **7 Delete thread**. Repeated deletion returns `204`. Error examples cover invalid requests and missing credentials.
 
 Use the collection interactively. Long-lived subscriptions and alternative approval branches are not suited to a blind sequential collection run.
+
+## Run timing and token usage (in development)
+
+See [Run Metadata](Run-Metadata) for the backend contract being implemented in #26, including `GET /threads/:threadId/runs`, durable SSE metadata snapshots, approval waiting, and provider token counts. This contract requires the feature branch until merged.

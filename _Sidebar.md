@@ -6,6 +6,7 @@
 
 **Using Wingman**
 - [HTTP API](HTTP-API)
+- [Run Metadata (in development)](Run-Metadata)
 - [Command Approval and Security](Command-Approval-and-Security)
 - [Scheduled Tasks](Scheduled-Tasks)
 

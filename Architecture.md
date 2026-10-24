@@ -23,7 +23,7 @@ flowchart LR
 | --- | --- | --- |
 | `@wingman/core` | `packages/core` | Agent graph, model router, tools, skills, MCP, memory, scheduler, turn helpers |
 | `@wingman/cli` | `apps/cli` | Readline chat loop; prints turn events |
-| `@wingman/server` | `apps/server` | NestJS API; streams turn events as SSE |
+| `@wingman/server` | `apps/server` | NestJS API; owns background turns and replayable SSE |
 
 Core is ESM. The CLI runs it from source in development and from `dist/` when built. The server is CommonJS and loads core's built `dist/` with `require()`.
 
@@ -51,7 +51,7 @@ The tools available are the local ones (shell, memory, scheduler, `load_skill`) 
 | `getThreadMessages` | Reads user-visible history and matches results to assistant tool calls. |
 | `deleteThreadState` | Removes saved thread state through the public checkpointer API. |
 
-Progress (route choice, raw confidence and candidate probabilities, tool calls and results, skills, memory use) is reported through an `onEvent` callback. The CLI prints the events; the server writes them to the SSE stream.
+Progress (route choice, raw confidence and candidate probabilities, tool calls and results, skills, memory use) is reported through an `onEvent` callback. Every handler is asynchronous and awaited. The CLI prints events; the server persists them to a Postgres journal before SSE subscribers receive them.
 
 ## Pausing and resuming
 
@@ -65,7 +65,8 @@ See [Command Approval and Security](Command-Approval-and-Security) for the rules
 
 | Store | Contents | Scope |
 | --- | --- | --- |
-| Postgres `threads` | Titles, timestamps and retryable deletion markers for API-created conversations | Per API thread |
+| Postgres `threads` | Titles, timestamps, event sequence counters and retryable deletion markers | Per catalogue thread |
+| Postgres `thread_events` | Ordered progress, approval, result and error events with run IDs | Per catalogue thread; deleted with the thread |
 | Postgres checkpoint tables (`checkpoints`, `checkpoint_blobs`, `checkpoint_writes`, `checkpoint_migrations`) | Conversation state, including pending approvals | Per thread |
 | Postgres `task_runs` and Agenda's tables | Scheduled jobs and their run history | Global |
 | `memory.lbug` (LadybugDB) | Long-term facts | Global, shared by every thread |
@@ -84,3 +85,15 @@ The server creates an API catalogue entry before any message can be sent. The fi
 Send, resume and delete share a per-thread mutation lock within one server process. DELETE marks metadata as deleting, removes checkpoint state, then removes the catalogue entry. If either cleanup step fails, retrying DELETE can finish it; marked threads are hidden from lists and reject normal use. This does not delete global graph memory or scheduled tasks.
 
 The server owns and closes the catalogue connection pool. See [HTTP API](HTTP-API) for the public lifecycle, pagination and response formats.
+
+## Background runner and event subscriptions
+
+`TurnRunner` reserves thread mutations before validation and owns abort controllers independently of HTTP requests. Message and resume requests return `202 {runId}`. A run persists its progress and terminal event; GET subscriptions replay and poll the same journal, avoiding a replay/live handoff gap. Each subscriber has bounded page reads, socket backpressure and a disconnect signal that never cancels execution.
+
+The thread counter is incremented and the event inserted in one SQL statement. Row locking serializes concurrent writers for that thread. SSE IDs combine the thread ID and decimal sequence; reconnects use `Last-Event-ID`.
+
+The server starts the scheduler after repositories and agent initialization. Jobs share the runner, preserve approvals and publish scheduled results. API scheduling tools receive an explicit originating-thread binding; CLI turns do not set it. Run one scheduler owner per database.
+
+Before HTTP shutdown, the runner rejects new work, signals event listeners to close, aborts active turns and drains mutations. Agenda drains its handlers before database connections close. Repositories remain available while terminal errors and task-run records are persisted.
+
+Event history is durable; active execution and process-local locks are not. A process crash can leave an accepted turn without a terminal event. Checkpoints and journal writes are separate transactions. The server does not automatically rerun tools on restart, and events are retained until thread deletion.

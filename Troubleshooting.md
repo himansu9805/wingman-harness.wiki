@@ -92,7 +92,7 @@ The `Authorization: Bearer <token>` header is missing or doesn't match `WINGMAN_
 
 ### `409 A turn is already running on this thread`
 
-Turns run one at a time per thread. Wait for the current stream to finish, or use another thread id.
+Turns run one at a time per thread. Wait for the active run's `done`, `approval` or `error` event, or use another thread ID. The event subscription itself stays open.
 
 ### `409 Nothing is waiting for approval`
 
@@ -100,7 +100,7 @@ The thread has no pending approval. It may already have been answered, or declin
 
 ### The stream appears all at once
 
-Some clients, including some Bruno versions, buffer the whole response. Use `curl -N` to watch events arrive.
+Subscribe to `GET /threads/:id/events`, not the POST message endpoint. POST returns `202` JSON. Some clients buffer streaming responses; use `curl -N` to watch events arrive. Cancel the subscription manually when finished.
 
 ## Agent behaviour
 

@@ -102,3 +102,9 @@ required job. Keep its job name stable because the main-branch ruleset uses it.
 These tests cover deterministic application behaviour. Live-model quality, MCP connectivity and future browser flows need
 separate evaluation suites; they are not prerequisites for
 running this suite locally or in CI.
+
+## Background turns and replay
+
+The default server suite tests immediate acceptance, approval validation, duplicate mutations, disconnect-independent execution, multiple subscribers, replay across more than one page, cursor validation, socket backpressure, thread deletion, and shutdown. Scheduled dispatch tests verify delivery, approval preservation, busy-thread deferral, standalone catalogue entries and deleted-thread handling. Core tests cover asynchronous callbacks, server scheduling context and Agenda dispatch/deferral.
+
+Docker Postgres tests additionally verify concurrent journal writers, failed-write rollback, ordered replay after reopening connections and cascade deletion. They create isolated temporary schemas and do not modify application conversations. Live-model and live-clock scheduling checks remain separate from the deterministic suites.

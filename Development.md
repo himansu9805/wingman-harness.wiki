@@ -106,3 +106,9 @@ Use the CLI or the Bruno collection for additional live-model checks (see [HTTP 
 The Postgres suite is separate from `npm test`. Set `TEST_POSTGRES_CONNECTION_STRING`, then run `npm run test:postgres`. It creates and removes a unique schema, verifies catalogue and approval persistence across reconnection, resumes the saved turn and checks deletion. It does not read `.env` automatically or require live models/MCP services.
 
 The [thread API guide](HTTP-API) records the breaking explicit-creation contract. Keep the Bruno collection, tests and API documentation together when that contract changes.
+
+## API execution model
+
+`POST /messages` and `/resume` accept work with `202 {runId}`; `GET /events` owns the long-lived subscription. Use the updated Bruno collection interactively, or keep `curl -N` open in a separate terminal. `THREAD_EVENTS` injects the journal, and `TurnRunner` owns process-local mutation reservations. Runtime injection also supplies scheduler start/stop and task-run recording, so tests replace external services while exercising real HTTP handlers.
+
+For backend development, run one server and one scheduler owner per database. Keep `SCHEDULER_ENABLED=false` in any CLI process sharing that server's database. Detailed API and reconnect contracts live in [HTTP API](HTTP-API).

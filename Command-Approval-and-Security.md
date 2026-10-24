@@ -25,7 +25,7 @@ To change the rules, edit `RULESET` in `bash.ts`.
 | Where | How |
 | --- | --- |
 | CLI | Asks `Execute command: "…"? [y/N]`. Ctrl+C cancels the turn. |
-| HTTP API | The stream ends with an `approval` event; the client calls `resume`. See [HTTP API](HTTP-API). |
+| HTTP API | The persistent thread stream emits `approval`; the client calls `resume` and receives `202`. The subscription stays open. See [HTTP API](HTTP-API). |
 | Scheduled tasks | Declined automatically, because nobody may be watching. |
 
 An approval left unanswered is declined when the next message arrives on that thread.

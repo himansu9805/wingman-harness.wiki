@@ -59,7 +59,7 @@ Ask the agent "show me recent runs of my reminders", or query the table directly
 
 ## HTTP task management
 
-The endpoints below are implemented on `feat/28-scheduled-task-api` for [issue #28](https://github.com/himansu9805/wingman-harness/issues/28). They require that branch until the backend change merges into `main`. The Scheduled web view is a separate follow-up.
+The endpoints below are available on `main` since [PR #31](https://github.com/himansu9805/wingman-harness/pull/31), implementing the backend portion of [issue #28](https://github.com/himansu9805/wingman-harness/issues/28). The Scheduled web view is a separate follow-up.
 
 All endpoints require the same bearer token as the thread APIs.
 

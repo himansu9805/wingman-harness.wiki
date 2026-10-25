@@ -139,4 +139,4 @@ See [Run Metadata](Run-Metadata) for the backend contract implemented in #26, in
 
 ## Scheduled task management
 
-See [Scheduled Tasks](Scheduled-Tasks#http-task-management) for the task listing, cancellation and persisted execution-history contract under development for #28.
+See [Scheduled Tasks](Scheduled-Tasks#http-task-management) for the task listing, cancellation and persisted execution-history contract available on `main` since PR #31. The web view remains pending under #28.

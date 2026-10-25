@@ -55,3 +55,32 @@ Every run is recorded in the `task_runs` table:
 | `started_at`, `finished_at` | Timing |
 
 Ask the agent "show me recent runs of my reminders", or query the table directly.
+
+
+## HTTP task management
+
+The endpoints below are implemented on `feat/28-scheduled-task-api` for [issue #28](https://github.com/himansu9805/wingman-harness/issues/28). They require that branch until the backend change merges into `main`. The Scheduled web view is a separate follow-up.
+
+All endpoints require the same bearer token as the thread APIs.
+
+| Endpoint | Behavior |
+| --- | --- |
+| `GET /tasks?limit=20&cursor=…` | Returns `{ schedulerEnabled, tasks, nextCursor }` |
+| `DELETE /tasks/:taskId` | Cancels future scheduling; returns `204`, including an already-removed task |
+| `GET /tasks/runs?limit=20&jobId=…&cursor=…` | Returns `{ runs, nextCursor }`; omit `jobId` for all scheduled execution results |
+
+Limits accept 1–100. Cursors are opaque and endpoint-specific. A history cursor is also bound to its `jobId` filter; preserve that filter while paging. Task pages use descending UUID order, not chronological creation order. Run pages use descending persisted result ID, showing the most recently recorded results first. These are live listings rather than frozen snapshots.
+
+Task summaries contain `id`, `prompt`, `threadId` (null for standalone tasks), `nextRunAt` (UTC ISO timestamp or null), `repeatInterval` (or null), and `state`. States follow Agenda's current job timestamps, with locked tasks reported as running and disabled tasks as paused. The originating conversation differs from the conversation receiving a standalone job's result; use each history entry's `threadId` to open the delivered result.
+
+`schedulerEnabled: false` means this server is not processing jobs. Listing, cancellation and persisted history remain available; they do not start the dispatcher. A separate scheduler owner could still be processing those jobs. A disconnected database is an operational error, not an empty schedule.
+
+Cancellation deletes only unlocked `agent-task` jobs from Agenda's existing table. Locked/running jobs return `409` without deletion, avoiding a race with the worker saving its next recurrence. Retry after the worker finishes or its lock is recovered. Cancellation does not interrupt an active command, answer a pending approval, or delete stored history. Invalid IDs return `400`; absent schedules are idempotent `204` responses.
+
+History remains readable for cancelled or completed tasks. Entries contain `id`, `jobId`, `prompt`, `threadId`, `status`, `output`, `error`, `truncated`, `startedAt`, and `finishedAt`. Status describes the scheduled dispatch (`success`, `failed`, `interrupted`, or `paused`). A later manual approval/resume is recorded by the conversation/run metadata system; it does not rewrite the original scheduled dispatch result. Refer to [Run Metadata](Run-Metadata).
+
+History output previews are capped at 16,000 characters and errors at 2,000, with `truncated` indicating shortening. Prompts in management responses are capped at 20,000 characters. These response limits do not alter stored results. All returned text must be rendered as text or appropriately sanitized markdown by clients.
+
+The backend uses Agenda's existing `agenda_jobs` table and the existing `task_runs` results table. No duplicate task catalogue is introduced. It initializes an index for per-task history pagination automatically. The management queries are tested against the pinned Agenda Postgres schema; review this integration when upgrading Agenda.
+
+Bruno includes List scheduled tasks, Cancel scheduled task and Scheduled task history. Set `taskId` explicitly before cancellation; the collection does not choose a task to cancel for you. Real Postgres tests use temporary schemas and verify locking, cancellation, pagination, bounded history and reconnection.

@@ -136,3 +136,7 @@ Use the collection interactively. Long-lived subscriptions and alternative appro
 ## Run timing and token usage
 
 See [Run Metadata](Run-Metadata) for the backend contract implemented in #26, including `GET /threads/:threadId/runs`, durable SSE metadata snapshots, approval waiting, and provider token counts. Available on `main` since PR #27.
+
+## Scheduled task management
+
+See [Scheduled Tasks](Scheduled-Tasks#http-task-management) for the task listing, cancellation and persisted execution-history contract under development for #28.

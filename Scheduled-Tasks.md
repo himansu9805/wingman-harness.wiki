@@ -59,7 +59,7 @@ Ask the agent "show me recent runs of my reminders", or query the table directly
 
 ## HTTP task management
 
-The endpoints below are available on `main` since [PR #31](https://github.com/himansu9805/wingman-harness/pull/31), implementing the backend portion of [issue #28](https://github.com/himansu9805/wingman-harness/issues/28). The Scheduled web view is a separate follow-up.
+The endpoints below are available on `main` since [PR #31](https://github.com/himansu9805/wingman-harness/pull/31), implementing the backend portion of [issue #28](https://github.com/himansu9805/wingman-harness/issues/28). The Scheduled web view is being implemented on `feat/8-react-web-app`; it is not yet available on `main`.
 
 All endpoints require the same bearer token as the thread APIs.
 
@@ -84,3 +84,18 @@ History output previews are capped at 16,000 characters and errors at 2,000, wit
 The backend uses Agenda's existing `agenda_jobs` table and the existing `task_runs` results table. No duplicate task catalogue is introduced. It initializes an index for per-task history pagination automatically. The management queries are tested against the pinned Agenda Postgres schema; review this integration when upgrading Agenda.
 
 Bruno includes List scheduled tasks, Cancel scheduled task and Scheduled task history. Set `taskId` explicitly before cancellation; the collection does not choose a task to cancel for you. Real Postgres tests use temporary schemas and verify locking, cancellation, pagination, bounded history and reconnection.
+
+
+## Scheduled web view
+
+This workflow is part of the UI work on `feat/8-react-web-app` for #28 and requires that branch until the UI PR merges.
+
+Choose **Scheduled** in the sidebar to open task management without creating a conversation. The page shows the browser's timezone and refreshes lists every 15 seconds while visible. **Refresh scheduled tasks** retrieves the latest first page; **Load more tasks** and **Load more runs** page through additional records. The `#scheduled` route restores the task view after a browser reload.
+
+The **Tasks** tab lists prompts, scheduling state, recurrence and next run time. **Open conversation** opens the originating chat where one exists; standalone tasks may have no originating conversation. **View runs** switches to history filtered to that task.
+
+**Cancel task** opens a confirmation dialog. Cancellation removes future scheduling, retains run history and does not stop an active execution. Running tasks have cancellation disabled, and a backend `409` is shown if a task becomes locked before cancellation finishes. Failed requests remain visible with retry feedback; the UI does not automatically repeat cancellation requests.
+
+The **Run history** tab shows all task results or the selected task's results. Choose **Show all runs** to remove the filter. **View result** reveals available output and error previews, with a truncation notice where needed. **Open result conversation** follows the run's delivered conversation, including standalone job results. History remains available after cancellation; a deleted conversation can be unavailable even though its result preview is retained.
+
+If scheduling is disabled on this server, a banner explains that management remains available while this server is not processing scheduled jobs. Empty lists, failed loads and loading states are distinguished. Controls support keyboard navigation and wrap on narrow screens. API credentials remain in the web server environment and requests use the same-origin private proxy.

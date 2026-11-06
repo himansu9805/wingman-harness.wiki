@@ -88,14 +88,16 @@ Bruno includes List scheduled tasks, Cancel scheduled task and Scheduled task hi
 
 ## Scheduled web view
 
-This workflow is part of the UI work on `feat/8-react-web-app` for #28 and requires that branch until the UI PR merges.
+The interface is available on `feat/8-react-web-app` pending [PR #35](https://github.com/himansu9805/wingman-harness/pull/35) merging. See [Web Interface](Web-Interface) for setup.
 
-Choose **Scheduled** in the sidebar to open task management without creating a conversation. The page shows the browser's timezone and refreshes lists every 15 seconds while visible. **Refresh scheduled tasks** retrieves the latest first page; **Load more tasks** and **Load more runs** page through additional records. The `#scheduled` route restores the task view after a browser reload.
+Choose **Scheduled** in the sidebar. This opens the task list without creating a conversation. The `#scheduled` route restores this view after a reload.
 
-The **Tasks** tab lists prompts, scheduling state, recurrence and next run time. **Open conversation** opens the originating chat where one exists; standalone tasks may have no originating conversation. **View runs** switches to history filtered to that task.
+Rows show each task's instruction, readable recurrence, next local run time, and running or failure state. The page identifies the browser's time zone. Select a row for its instructions, schedule, next run, and status. Schedule descriptions use server time while next-run timestamps are converted to browser time.
 
-**Cancel task** opens a confirmation dialog. Cancellation removes future scheduling, retains run history and does not stop an active execution. Running tasks have cancellation disabled, and a backend `409` is shown if a task becomes locked before cancellation finishes. Failed requests remain visible with retry feedback; the UI does not automatically repeat cancellation requests.
+**New task** opens a conversation draft. Ask Wingman to create or change a schedule in chat. The detail dialog's **Open chat** button opens the originating conversation and its execution results and approvals. Standalone tasks without an origin do not offer this link. Execution history is accessed through chat, with no separate scheduler history screen or history requests.
 
-The **Run history** tab shows all task results or the selected task's results. Choose **Show all runs** to remove the filter. **View result** reveals available output and error previews, with a truncation notice where needed. **Open result conversation** follows the run's delivered conversation, including standalone job results. History remains available after cancellation; a deleted conversation can be unavailable even though its result preview is retained.
+**Delete task** opens confirmation before removing future scheduling. Running tasks have deletion disabled. A backend conflict is displayed if a job becomes locked before deletion completes. Duplicate submissions are blocked, and transport failures prompt a refresh before retrying.
 
-If scheduling is disabled on this server, a banner explains that management remains available while this server is not processing scheduled jobs. Empty lists, failed loads and loading states are distinguished. Controls support keyboard navigation and wrap on narrow screens. API credentials remain in the web server environment and requests use the same-origin private proxy.
+The list refreshes every 15 seconds while visible and supports manual refresh and pagination. Loading, empty, error, and disabled-scheduler states have distinct feedback. Controls support keyboard navigation and narrow screens.
+
+`GET /threads` returns `hasScheduledTasks`, calculated by the backend from task ownership for the current catalogue page and persisted standalone provenance. The sidebar reads this boolean directly. All task states count while a task exists. Deleting the last associated task clears the indicator for an ordinary conversation on the next catalogue refresh.

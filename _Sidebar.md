@@ -5,6 +5,7 @@
 - [Configuration](Configuration)
 
 **Using Wingman**
+- [Web Interface](Web-Interface)
 - [HTTP API](HTTP-API)
 - [Run Metadata](Run-Metadata)
 - [Command Approval and Security](Command-Approval-and-Security)

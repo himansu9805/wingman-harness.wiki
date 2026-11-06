@@ -1,6 +1,6 @@
 # Web Interface
 
-The React interface is available on `feat/8-react-web-app` pending [PR #35](https://github.com/himansu9805/wingman-harness/pull/35) merging.
+The React interface is available on `main` since [PR #35](https://github.com/himansu9805/wingman-harness/pull/35).
 
 Start the backend and web server from the repository root in separate terminals.
 
@@ -22,7 +22,7 @@ WINGMAN_API_TOKEN=<same-token-as-the-backend>
 `WINGMAN_API_URL` defaults to the local backend (`PORT`, or 3000). The browser
 calls the same-origin `/api/threads` proxy; the web server adds the API token.
 The token is never stored in the browser or embedded in its JavaScript. An
-[environment template](https://github.com/himansu9805/wingman-harness/blob/feat/8-react-web-app/apps/web/.env.example) is included. Restart the web server
+[environment template](https://github.com/himansu9805/wingman-harness/blob/main/apps/web/.env.example) is included. Restart the web server
 after changing environment values. Do not prefix the token with `VITE_`, which
 would expose it in browser assets.
 

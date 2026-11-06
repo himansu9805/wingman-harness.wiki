@@ -88,7 +88,7 @@ Bruno includes List scheduled tasks, Cancel scheduled task and Scheduled task hi
 
 ## Scheduled web view
 
-The interface is available on `feat/8-react-web-app` pending [PR #35](https://github.com/himansu9805/wingman-harness/pull/35) merging. See [Web Interface](Web-Interface) for setup.
+The interface is available on `main` since [PR #35](https://github.com/himansu9805/wingman-harness/pull/35). See [Web Interface](Web-Interface) for setup.
 
 Choose **Scheduled** in the sidebar. This opens the task list without creating a conversation. The `#scheduled` route restores this view after a reload.
 

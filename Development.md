@@ -112,3 +112,7 @@ The [thread API guide](HTTP-API) records the breaking explicit-creation contract
 `POST /messages` and `/resume` accept work with `202 {runId}`; `GET /events` owns the long-lived subscription. Use the updated Bruno collection interactively, or keep `curl -N` open in a separate terminal. `THREAD_EVENTS` injects the journal, and `TurnRunner` owns process-local mutation reservations. Runtime injection also supplies scheduler start/stop and task-run recording, so tests replace external services while exercising real HTTP handlers.
 
 For backend development, run one server and one scheduler owner per database. Keep `SCHEDULER_ENABLED=false` in any CLI process sharing that server's database. Detailed API and reconnect contracts live in [HTTP API](HTTP-API).
+
+## Formatting
+
+From the repository root, `npm run format` applies pinned Oxfmt formatting and `npm run format:check` checks it without writing. The root config uses two spaces, semicolons, double quotes and a 100-column width. Generated Astryx files and build output are excluded. CI enforces the same command.

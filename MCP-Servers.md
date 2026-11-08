@@ -1,6 +1,6 @@
 # MCP Servers
 
-Wingman can use tools from any [Model Context Protocol](https://modelcontextprotocol.io) server. Their tools appear next to the built-in ones, and the agent can call them like any other tool.
+Wingman can use tools from any [Model Context Protocol](https://modelcontextprotocol.io) server. On the specialized-agent branch (draft PR #37), profiles form a catalogue; each agent explicitly selects the server tools it can use. See [Specialized Agents](Specialized-Agents).
 
 ## Configuration
 
@@ -25,14 +25,25 @@ Servers are listed in `mcp.config.json` (in `WINGMAN_HOME`, the repository root 
 
 Each entry under `mcpServers` is passed to [`@langchain/mcp-adapters`](https://www.npmjs.com/package/@langchain/mcp-adapters)' `MultiServerMCPClient`. A local server is started with `command` and `args`; see the adapter's documentation for remote servers and other options.
 
-Servers are connected at startup and closed on shutdown. If `mcp.config.json` is missing or invalid, Wingman logs a warning and starts without MCP tools.
+On that branch, selected profiles connect lazily and are closed by the shared runtime. Missing configuration yields an empty catalogue; malformed profiles or discovery failures fail explicitly. Global clients are shared, while private profiles are owned by their agent ID.
 
 ## Choosing servers
 
 - **MCP tools run without approval.** Wingman's approval step covers only its own shell tool. Add only servers you trust, and prefer ones with limited reach.
-- **Each server adds tools to every prompt.** Many tools make it harder for small models to pick the right one. Add what you use.
+- **Select tools per agent.** `useGlobalMcpServers: [{serverId: "profile-id", tools: ["original_tool_name"]}]` opts into shared tools. `mcp` selects private profiles from `agents[agentId].mcpServers`. An empty list grants nothing; `tools: "all"` is an explicit grant of every discovered tool on that profile.
 - **Pin versions** for anything important. `@latest` can change under you.
 
 ## The included browser server
 
-The default config adds Chrome DevTools in headless mode, which lets the agent open pages and read them. The system prompt includes browsing rules for small models: read results with `browser_snapshot`, only open links seen on a page, and stop after five pages.
+The repository config includes a Chrome DevTools profile in headless mode. On the specialized-agent branch, it is available for opt-in selection and is not automatically granted to any agent. The system prompt includes browsing rules for small models: read results with `browser_snapshot`, only open links seen on a page, and stop after five pages.
+
+## Scoped profile example (draft PR #37)
+
+```json
+{
+  "mcpServers": {"shared-search": {"command": "your-installed-search-server", "args": []}},
+  "agents": {"reviewer": {"mcpServers": {"private-review": {"command": "your-installed-review-server", "args": []}}}}
+}
+```
+
+These are configuration placeholders, not installation commands. Select shared profiles with `capabilities.useGlobalMcpServers` and private ones with `capabilities.mcp`, using `{serverId, tools}` grants. Names exposed to models are namespaced as `mcp__global__<server>__<tool>` or `mcp__agent__<agent>__<server>__<tool>`. Task input cannot add profiles or expand grants.

@@ -43,3 +43,11 @@ servers bind to loopback for local use.
 Choose **Scheduled** to view tasks and select a row to open its detail dialog. **New task** opens a conversation draft. Create or change schedules by asking Wingman in chat. **Open chat** returns to the originating conversation, which contains execution results and tool approvals. The scheduler has no separate run-history view or history polling. Refer to [Scheduled Tasks](Scheduled-Tasks).
 
 The conversation sidebar reads the backend `hasScheduledTasks` flag to display a clock indicator. The thread catalogue refreshes periodically and through its Refresh control.
+
+## Delegated work (draft PR #37)
+
+Phase 6 client/snapshot additions are a preview pending the next code push; see [Specialized Agents](Specialized-Agents) for availability.
+
+The specialized-agent branch shows a compact list of delegated tasks in the originating assistant turn. Expand a task to inspect its objective, dependencies, result, recent tool activity and usage/timing. Pending and blocked tasks remain visible. Approval prompts identify the responsible task and agent; multiple commands receive independent decisions before Submit decisions. Persisted user declines are labelled explicitly.
+
+Reconnecting replays the existing SSE journal and replaces complete plan snapshots. It never resubmits messages or approvals. Child token totals are already included in the turn footer; parallel durations are not additive. Keyboard-accessible disclosure buttons preserve independent task expansion. See [Specialized Agents](Specialized-Agents) for state and failure semantics.

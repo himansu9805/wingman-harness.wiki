@@ -12,6 +12,7 @@
 - [Scheduled Tasks](Scheduled-Tasks)
 
 **Extending**
+- [Specialized Agents](Specialized-Agents)
 - [Writing Skills](Writing-Skills)
 - [MCP Servers](MCP-Servers)
 - [Memory](Memory)

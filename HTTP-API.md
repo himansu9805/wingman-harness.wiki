@@ -140,3 +140,11 @@ See [Run Metadata](Run-Metadata) for the backend contract implemented in #26, in
 ## Scheduled task management
 
 See [Scheduled Tasks](Scheduled-Tasks#http-task-management) for the task listing, cancellation and persisted execution-history contract available on `main` since PR #31. The web view is being implemented on `feat/8-react-web-app` under #28; see the Scheduled Tasks page for its workflow.
+
+## Delegated execution (draft PR #37)
+
+Phase 6 client/snapshot additions are a preview pending the next code push; see [Specialized Agents](Specialized-Agents) for availability.
+
+The specialized-agent branch adds `delegation`, `agent_activity` and complete `delegation_plan` snapshots to the existing SSE endpoint. Message/resume acceptance remains `202 {runId}`; human approval still uses GET pending and POST resume. Pending approvals include `execution: {agentId, taskId, toolCallId}`. IDs are opaque and the exact current batch must be answered. A plan pause does not complete the user turn.
+
+Replace snapshots by `planId`; match child tool calls by `(taskId, toolCallId)`. Results and final responses stay in this conversation. Run totals already include workers; child snapshots are a breakdown, not additional usage. Full contracts, fields, limits and examples are in [Specialized Agents](Specialized-Agents).

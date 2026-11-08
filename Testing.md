@@ -108,3 +108,23 @@ running this suite locally or in CI.
 The default server suite tests immediate acceptance, approval validation, duplicate mutations, disconnect-independent execution, multiple subscribers, replay across more than one page, cursor validation, socket backpressure, thread deletion, and shutdown. Scheduled dispatch tests verify delivery, approval preservation, busy-thread deferral, standalone catalogue entries and deleted-thread handling. Core tests cover asynchronous callbacks, server scheduling context and Agenda dispatch/deferral.
 
 Docker Postgres tests additionally verify concurrent journal writers, failed-write rollback, ordered replay after reopening connections and cascade deletion. They create isolated temporary schemas and do not modify application conversations. Live-model and live-clock scheduling checks remain separate from the deterministic suites.
+
+## Specialized agents and client verification (draft PR #37)
+
+Phase 6 client/snapshot additions are a preview pending the next code push; see [Specialized Agents](Specialized-Agents) for availability.
+
+The specialized-agent branch adds deterministic delegation, plan, observation and CLI reporter tests. HTTP tests check durable plan snapshots, exact approval ownership and inclusive usage. Web tests verify task-scoped tool identifiers, snapshot replacement, prompt ownership during abandoned-plan cleanup, accessible disclosure controls and independent approval decisions. Postgres tests reconnect paused plans and verify competing ownership and child cleanup. See [Specialized Agents](Specialized-Agents).
+
+Use `npm run format` and `npm run format:check` from the monorepo root. Oxfmt is pinned as a root development dependency; generated Astryx files and build output are excluded. CI checks formatting before building.
+
+For a local browser demonstration without models, credentials, shell execution or Postgres:
+
+```bash
+npm run dev:test-api -w @wingman/web
+# In another terminal, use the fake token printed by the test API:
+WINGMAN_API_URL=http://127.0.0.1:3001 WINGMAN_API_TOKEN=web-development-test-only npm run dev:web
+```
+
+Send a request to see two tool-free analyses followed by harmless demo verification. The fixture uses real graph/checkpoint/approval and Nest/SSE paths with fictional tool results. Stop both temporary processes afterward. Production `.env` files are not needed.
+
+The Bruno collection includes Delegate a task plan, complete pending-batch capture and explicit batch/mixed approval examples. Its live-model smoke test does not guarantee a particular model planning decision.

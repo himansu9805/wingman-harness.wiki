@@ -8,7 +8,7 @@ Wingman is an npm workspaces monorepo. All agent logic lives in one package; the
 flowchart LR
     CLI["@wingman/cli<br/>terminal chat"] --> Core
     Server["@wingman/server<br/>NestJS + SSE"] --> Core
-    Web["apps/web<br/>React (planned)"] -.-> Server
+    Web["apps/web<br/>React web app"] -.-> Server
     subgraph Core["@wingman/core"]
         Agent["Agent graph<br/>+ model router"]
         Turns["Turn helpers"]
@@ -35,7 +35,7 @@ Each turn runs a [LangGraph](https://langchain-ai.github.io/langgraphjs/) agent 
 2. **Prompt.** The system prompt is rebuilt before every model call: base rules, the current date and time, the memory index and the skill index (`core/prompt.ts`).
 3. **Think and act.** The model replies or calls tools. Tool results go back to the model, and the loop repeats until it answers.
 
-The tools available are the local ones (shell, memory, scheduler, `load_skill`) plus every tool from the configured MCP servers.
+In the specialized-agent branch, graphs receive only the local tools, skills, memory and MCP tools explicitly selected by their registered definitions. Shared catalogues are available for opt-in selection, rather than inherited grants. See [Specialized Agents](Specialized-Agents) for the draft PR availability and configuration contract.
 
 ## Turns
 
@@ -97,3 +97,7 @@ The server starts the scheduler after repositories and agent initialization. Job
 Before HTTP shutdown, the runner rejects new work, signals event listeners to close, aborts active turns and drains mutations. Agenda drains its handlers before database connections close. Repositories remain available while terminal errors and task-run records are persisted.
 
 Event history is durable; active execution and process-local locks are not. A process crash can leave an accepted turn without a terminal event. Checkpoints and journal writes are separate transactions. The server does not automatically rerun tools on restart, and events are retained until thread deletion.
+
+## Specialized execution
+
+[Specialized Agents](Specialized-Agents) describes draft PR #37: `CoreRuntime` owns shared infrastructure; the agent registry builds scoped graphs; a durable plan coordinator validates task dependencies and dispatches through one bounded worker queue. Plans and child task records live in Postgres, while child graphs use internal checkpoint IDs linked to the existing conversation. Plan snapshots and child activity are journaled on the originating thread. Potentially mutating workers take an exclusive runtime permit. Detailed limits, lifecycle, failure policy and accounting are maintained on that page.

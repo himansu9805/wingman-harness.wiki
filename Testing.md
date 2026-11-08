@@ -128,3 +128,8 @@ WINGMAN_API_URL=http://127.0.0.1:3001 WINGMAN_API_TOKEN=web-development-test-onl
 Send a request to see two tool-free analyses followed by harmless demo verification. The fixture uses real graph/checkpoint/approval and Nest/SSE paths with fictional tool results. Stop both temporary processes afterward. Production `.env` files are not needed.
 
 The Bruno collection includes Delegate a task plan, complete pending-batch capture and explicit batch/mixed approval examples. Its live-model smoke test does not guarantee a particular model planning decision.
+
+
+## Core module refactor (PR #38)
+
+[Core Modules](Core-Modules) describes [PR #38](https://github.com/himansu9805/wingman-harness/pull/38): the `refactor/core-modules` layout, agent registration, typed browser capabilities and evidence contracts. Use that branch until it is merged.

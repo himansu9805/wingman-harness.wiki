@@ -116,3 +116,8 @@ For backend development, run one server and one scheduler owner per database. Ke
 ## Formatting
 
 From the repository root, `npm run format` applies pinned Oxfmt formatting and `npm run format:check` checks it without writing. The root config uses two spaces, semicolons, double quotes and a 100-column width. Generated Astryx files and build output are excluded. CI enforces the same command.
+
+
+## Core module refactor (PR #38)
+
+[Core Modules](Core-Modules) describes [PR #38](https://github.com/himansu9805/wingman-harness/pull/38): the `refactor/core-modules` layout, agent registration, typed browser capabilities and evidence contracts. Use that branch until it is merged.

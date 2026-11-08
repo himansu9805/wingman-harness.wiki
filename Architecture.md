@@ -101,3 +101,8 @@ Event history is durable; active execution and process-local locks are not. A pr
 ## Specialized execution
 
 [Specialized Agents](Specialized-Agents) describes PR #37: `CoreRuntime` owns shared infrastructure; the agent registry builds scoped graphs; a durable plan coordinator validates task dependencies and dispatches through one bounded worker queue. Plans and child task records live in Postgres, while child graphs use internal checkpoint IDs linked to the existing conversation. Plan snapshots and child activity are journaled on the originating thread. Potentially mutating workers take an exclusive runtime permit. Detailed limits, lifecycle, failure policy and accounting are maintained on that page.
+
+
+## Core module refactor (PR #38)
+
+[Core Modules](Core-Modules) describes [PR #38](https://github.com/himansu9805/wingman-harness/pull/38): the `refactor/core-modules` layout, agent registration, typed browser capabilities and evidence contracts. Use that branch until it is merged.

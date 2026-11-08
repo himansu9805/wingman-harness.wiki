@@ -47,3 +47,8 @@ The repository config includes a Chrome DevTools profile in headless mode. On th
 ```
 
 These are configuration placeholders, not installation commands. Select shared profiles with `capabilities.useGlobalMcpServers` and private ones with `capabilities.mcp`, using `{serverId, tools}` grants. Names exposed to models are namespaced as `mcp__global__<server>__<tool>` or `mcp__agent__<agent>__<server>__<tool>`. Task input cannot add profiles or expand grants.
+
+
+## Core module refactor (PR #38)
+
+[Core Modules](Core-Modules) describes [PR #38](https://github.com/himansu9805/wingman-harness/pull/38): the `refactor/core-modules` layout, agent registration, typed browser capabilities and evidence contracts. Use that branch until it is merged.

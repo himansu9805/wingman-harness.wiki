@@ -1,8 +1,8 @@
 # Specialized agents and task delegation
 
-This page describes the pre-release implementation on `feat/36-specialized-agents` in [PR #37](https://github.com/himansu9805/wingman-harness/pull/37), tracking [#36](https://github.com/himansu9805/wingman-harness/issues/36). Use that branch until the PR is merged.
+This page describes the specialized-agent implementation merged in [PR #37](https://github.com/himansu9805/wingman-harness/pull/37), tracking [#36](https://github.com/himansu9805/wingman-harness/issues/36).
 
-> Availability: all six implementation phases are available on `feat/36-specialized-agents` in PR #37. They remain unreleased until the PR is merged.
+> Availability: the six implementation phases are on `main` and remain pre-release. The `refactor/core-modules` extension in PR #38 is documented separately in [Core Modules](Core-Modules).
 
 A coordinator can answer directly or submit one bounded task plan. Specialists work in internal checkpoint threads; their results, approvals and progress belong to the originating conversation. Delegation does not create sidebar conversations or Agenda jobs.
 
@@ -123,3 +123,8 @@ SSE replay uses `Last-Event-ID` and reads only persisted events. Child IDs remai
 Run `npm run format:check`, `npm run build`, `npm run typecheck`, `npm test` and the isolated Postgres suite described in [Testing](Testing). Deterministic tests cover parallel waves, failure dependencies, exclusive workers, approvals, cancellation intent, replay, recovery, partial usage, UI ownership and parent HTTP accounting. Scheduled entry points use the same orchestration and originating-thread binding.
 
 In Bruno, run Create thread, Events and **Delegate a task plan**. After a pause, run Pending, review every command/owner, then explicitly submit Approve pending batch, Deny pending batch or edited mixed decisions. Refresh Pending for each new round. These are manual live-model smoke tests; automated fixtures provide deterministic coverage. See [HTTP API](HTTP-API) and [Run Metadata](Run-Metadata).
+
+
+## Core module refactor (PR #38)
+
+[Core Modules](Core-Modules) describes [PR #38](https://github.com/himansu9805/wingman-harness/pull/38): the `refactor/core-modules` layout, agent registration, typed browser capabilities and evidence contracts. Use that branch until it is merged.

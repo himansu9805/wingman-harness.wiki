@@ -24,3 +24,5 @@
 - [Development](Development)
 - [Troubleshooting](Troubleshooting)
 - [Roadmap](Roadmap)
+
+- [Core Modules](Core-Modules)

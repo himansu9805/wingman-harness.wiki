@@ -44,9 +44,9 @@ Choose **Scheduled** to view tasks and select a row to open its detail dialog. *
 
 The conversation sidebar reads the backend `hasScheduledTasks` flag to display a clock indicator. The thread catalogue refreshes periodically and through its Refresh control.
 
-## Delegated work (draft PR #37)
+## Delegated work (PR #37)
 
-Phase 6 client/snapshot additions are a preview pending the next code push; see [Specialized Agents](Specialized-Agents) for availability.
+The specialized-agent implementation is available in PR #37 and remains unreleased until merge; see [Specialized Agents](Specialized-Agents) for availability.
 
 The specialized-agent branch shows a compact list of delegated tasks in the originating assistant turn. Expand a task to inspect its objective, dependencies, result, recent tool activity and usage/timing. Pending and blocked tasks remain visible. Approval prompts identify the responsible task and agent; multiple commands receive independent decisions before Submit decisions. Persisted user declines are labelled explicitly.
 

@@ -109,9 +109,9 @@ The default server suite tests immediate acceptance, approval validation, duplic
 
 Docker Postgres tests additionally verify concurrent journal writers, failed-write rollback, ordered replay after reopening connections and cascade deletion. They create isolated temporary schemas and do not modify application conversations. Live-model and live-clock scheduling checks remain separate from the deterministic suites.
 
-## Specialized agents and client verification (draft PR #37)
+## Specialized agents and client verification (PR #37)
 
-Phase 6 client/snapshot additions are a preview pending the next code push; see [Specialized Agents](Specialized-Agents) for availability.
+The specialized-agent implementation is available in PR #37 and remains unreleased until merge; see [Specialized Agents](Specialized-Agents) for availability.
 
 The specialized-agent branch adds deterministic delegation, plan, observation and CLI reporter tests. HTTP tests check durable plan snapshots, exact approval ownership and inclusive usage. Web tests verify task-scoped tool identifiers, snapshot replacement, prompt ownership during abandoned-plan cleanup, accessible disclosure controls and independent approval decisions. Postgres tests reconnect paused plans and verify competing ownership and child cleanup. See [Specialized Agents](Specialized-Agents).
 

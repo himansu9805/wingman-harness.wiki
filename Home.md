@@ -17,7 +17,7 @@ The [README](https://github.com/himansu9805/wingman-harness#readme) covers the q
 
 ## Extending Wingman
 
-- **[Specialized Agents](Specialized-Agents):** scoped roles, task plans, approvals, limits and replayable progress in draft PR #37.
+- **[Specialized Agents](Specialized-Agents):** scoped roles, task plans, approvals, limits and replayable progress in PR #37.
 
 - **[Writing Skills](Writing-Skills):** teach the agent new kinds of tasks with Markdown.
 - **[MCP Servers](MCP-Servers):** add tools from any Model Context Protocol server.

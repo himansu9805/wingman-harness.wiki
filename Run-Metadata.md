@@ -56,8 +56,8 @@ A real zero is `0`, never null. Unknown usage is not estimated from text. Failed
 
 Bruno includes **Run metadata** and updated **Events** requests. Unit and HTTP tests cover aggregation, missing/zero usage, approval/resume correlation, scheduled and interrupted runs, pagination, timestamps and replay. Postgres integration tests verify that the latest snapshot survives repository reconnection without duplicating earlier snapshots in pagination.
 
-## Delegated work (draft PR #37)
+## Delegated work (PR #37)
 
-Phase 6 client/snapshot additions are a preview pending the next code push; see [Specialized Agents](Specialized-Agents) for availability.
+The specialized-agent implementation is available in PR #37 and remains unreleased until merge; see [Specialized Agents](Specialized-Agents) for availability.
 
 On the specialized-agent branch, `usage` and `turn.usage` include coordinator and delegated worker calls once. `delegation_plan` SSE snapshots provide per-task provider counts, attempted/missing call counts, processing/approval waiting and bounded results. Replace each plan snapshot rather than summing updates. Unknown token counts remain unavailable or partial; token subsets remain subsets. Parallel task durations overlap, so use parent turn timing or plan elapsed time for wall-clock duration. Snapshots describe their recorded `asOf` time. See [Specialized Agents](Specialized-Agents).

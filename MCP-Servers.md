@@ -1,6 +1,6 @@
 # MCP Servers
 
-Wingman can use tools from any [Model Context Protocol](https://modelcontextprotocol.io) server. On the specialized-agent branch (draft PR #37), profiles form a catalogue; each agent explicitly selects the server tools it can use. See [Specialized Agents](Specialized-Agents).
+Wingman can use tools from any [Model Context Protocol](https://modelcontextprotocol.io) server. On the specialized-agent branch (PR #37), profiles form a catalogue; each agent explicitly selects the server tools it can use. See [Specialized Agents](Specialized-Agents).
 
 ## Configuration
 
@@ -37,7 +37,7 @@ On that branch, selected profiles connect lazily and are closed by the shared ru
 
 The repository config includes a Chrome DevTools profile in headless mode. On the specialized-agent branch, it is available for opt-in selection and is not automatically granted to any agent. The system prompt includes browsing rules for small models: read results with `browser_snapshot`, only open links seen on a page, and stop after five pages.
 
-## Scoped profile example (draft PR #37)
+## Scoped profile example (PR #37)
 
 ```json
 {

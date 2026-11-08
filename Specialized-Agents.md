@@ -1,8 +1,8 @@
 # Specialized agents and task delegation
 
-This page describes the pre-release implementation on `feat/36-specialized-agents` in [draft PR #37](https://github.com/himansu9805/wingman-harness/pull/37), tracking [#36](https://github.com/himansu9805/wingman-harness/issues/36). Use that branch until the PR is merged.
+This page describes the pre-release implementation on `feat/36-specialized-agents` in [PR #37](https://github.com/himansu9805/wingman-harness/pull/37), tracking [#36](https://github.com/himansu9805/wingman-harness/issues/36). Use that branch until the PR is merged.
 
-> Availability: the core phases are pushed in PR #37. The Phase 6 snapshot, client and accounting additions documented below are a preview pending the next code push.
+> Availability: all six implementation phases are available on `feat/36-specialized-agents` in PR #37. They remain unreleased until the PR is merged.
 
 A coordinator can answer directly or submit one bounded task plan. Specialists work in internal checkpoint threads; their results, approvals and progress belong to the originating conversation. Delegation does not create sidebar conversations or Agenda jobs.
 

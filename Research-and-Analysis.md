@@ -1,6 +1,6 @@
 # Research and Analysis
 
-Implementation: [orchestrated research PR](https://github.com/himansu9805/wingman-harness/pull/39). Until that PR merges, use branch `feat/orchestrated-research`. Configuration and behavior below describe that change; [MCP Servers](MCP-Servers) contains the self-hosted setup.
+Available on `main`, merged in [PR #39](https://github.com/himansu9805/wingman-harness/pull/39). Configuration and behavior below describe that implementation; [MCP Servers](MCP-Servers) contains the self-hosted setup.
 
 ## Responsibilities
 

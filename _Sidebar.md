@@ -6,6 +6,7 @@
 
 **Using Wingman**
 - [Web Interface](Web-Interface)
+- [Chat Titles](Chat-Titles)
 - [HTTP API](HTTP-API)
 - [Run Metadata](Run-Metadata)
 - [Command Approval and Security](Command-Approval-and-Security)

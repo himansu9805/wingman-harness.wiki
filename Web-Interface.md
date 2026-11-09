@@ -55,3 +55,7 @@ Reconnecting replays the existing SSE journal and replaces complete plan snapsho
 ## Tool and delegation order
 
 Orchestrator tool calls appear in execution order: earlier calls, the delegated-work card at its parent `delegate_task` call, later calls, then the final answer. Saved history and live events are reconciled by call IDs. New plan snapshots update the existing card without moving it or duplicating calls, including during partial history refreshes. Child activity remains inside its task card.
+
+## Generated chat titles
+
+[Chat Titles](Chat-Titles) describes asynchronous backend title generation from the first user query, including implementation availability. The selected chat applies `thread_title` notifications without resetting completed or approval-paused turns; later refreshes read the persisted title.

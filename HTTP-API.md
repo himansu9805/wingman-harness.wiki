@@ -148,3 +148,7 @@ Specialized agents use the shared runtime and durable task-plan machinery descri
 The specialized-agent branch adds `delegation`, `agent_activity` and complete `delegation_plan` snapshots to the existing SSE endpoint. Message/resume acceptance remains `202 {runId}`; human approval still uses GET pending and POST resume. Pending approvals include `execution: {agentId, taskId, toolCallId}`. IDs are opaque and the exact current batch must be answered. A plan pause does not complete the user turn.
 
 Replace snapshots by `planId`; match child tool calls by `(taskId, toolCallId)`. Results and final responses stay in this conversation. Run totals already include workers; child snapshots are a breakdown, not additional usage. Full contracts, fields, limits and examples are in [Specialized Agents](Specialized-Agents).
+
+## Title notifications
+
+The persistent thread event stream can emit `thread_title` with a bounded plain-text `title`. This metadata event may arrive after `done` or during an approval pause; it is not a new turn or a command result. It is replayed with the existing event cursor. GET `/threads` returns the persisted title. See [Chat Titles](Chat-Titles) for lifecycle, limits and availability.

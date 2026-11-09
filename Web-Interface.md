@@ -46,8 +46,12 @@ The conversation sidebar reads the backend `hasScheduledTasks` flag to display a
 
 ## Delegated work (PR #37)
 
-The specialized-agent implementation is available in PR #37 and remains unreleased until merge; see [Specialized Agents](Specialized-Agents) for availability.
+Specialized agents use the shared runtime and durable task-plan machinery described in [Specialized Agents](Specialized-Agents).
 
 The specialized-agent branch shows a compact list of delegated tasks in the originating assistant turn. Expand a task to inspect its objective, dependencies, result, recent tool activity and usage/timing. Pending and blocked tasks remain visible. Approval prompts identify the responsible task and agent; multiple commands receive independent decisions before Submit decisions. Persisted user declines are labelled explicitly.
 
 Reconnecting replays the existing SSE journal and replaces complete plan snapshots. It never resubmits messages or approvals. Child token totals are already included in the turn footer; parallel durations are not additive. Keyboard-accessible disclosure buttons preserve independent task expansion. See [Specialized Agents](Specialized-Agents) for state and failure semantics.
+
+## Tool and delegation order
+
+Orchestrator tool calls appear in execution order: earlier calls, the delegated-work card at its parent `delegate_task` call, later calls, then the final answer. Saved history and live events are reconciled by call IDs. New plan snapshots update the existing card without moving it or duplicating calls, including during partial history refreshes. Child activity remains inside its task card.

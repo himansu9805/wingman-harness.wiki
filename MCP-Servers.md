@@ -1,54 +1,51 @@
 # MCP Servers
 
-Wingman can use tools from any [Model Context Protocol](https://modelcontextprotocol.io) server. On the specialized-agent branch (PR #37), profiles form a catalogue; each agent explicitly selects the server tools it can use. See [Specialized Agents](Specialized-Agents).
+MCP profiles are a shared or agent-owned catalogue. Registering a server never grants every role its tools; each agent explicitly selects permitted profiles and original tool names. See [Specialized Agents](Specialized-Agents).
 
-## Configuration
+## OpenSERP research profile
 
-Servers are listed in `mcp.config.json` (in `WINGMAN_HOME`, the repository root by default):
+The repository uses the official `@openserp/mcp` package, pinned to `0.1.12` in the core workspace and lockfile. Install workspace dependencies at the repository root with `npm install`. Your self-hosted OpenSERP API must already be running; the harness does not start or modify its Docker container.
+
+`mcp.config.json` in `WINGMAN_HOME` contains:
 
 ```json
 {
   "mcpServers": {
-    "chrome-devtools": {
+    "openserp": {
+      "transport": "stdio",
       "command": "npx",
-      "args": [
-        "-y",
-        "chrome-devtools-mcp@latest",
-        "--no-usage-statistics",
-        "--slim",
-        "--headless"
-      ]
+      "args": ["--no-install", "openserp-mcp", "--stdio"],
+      "env": {
+        "OPENSERP_BACKEND": "oss",
+        "OPENSERP_BASE_URL": "http://127.0.0.1:7000"
+      }
     }
-  }
+  },
+  "agents": {}
 }
 ```
 
-Each entry under `mcpServers` is passed to [`@langchain/mcp-adapters`](https://www.npmjs.com/package/@langchain/mcp-adapters)' `MultiServerMCPClient`. A local server is started with `command` and `args`; see the adapter's documentation for remote servers and other options.
+Change `OPENSERP_BASE_URL` in this trusted profile if the API runs elsewhere. `--no-install` uses the installed, locked package rather than downloading a new version at runtime. Stdio working directories resolve beside the configuration file, so server and CLI startup use the same profile. Self-hosted OSS mode needs no cloud API key.
 
-On that branch, selected profiles connect lazily and are closed by the shared runtime. Missing configuration yields an empty catalogue; malformed profiles or discovery failures fail explicitly. Global clients are shared, while private profiles are owned by their agent ID.
+The researcher opts into only:
 
-## Choosing servers
-
-- **MCP tools run without approval.** Wingman's approval step covers only its own shell tool. Add only servers you trust, and prefer ones with limited reach.
-- **Select tools per agent.** `useGlobalMcpServers: [{serverId: "profile-id", tools: ["original_tool_name"]}]` opts into shared tools. `mcp` selects private profiles from `agents[agentId].mcpServers`. An empty list grants nothing; `tools: "all"` is an explicit grant of every discovered tool on that profile.
-- **Pin versions** for anything important. `@latest` can change under you.
-
-## The included browser server
-
-The repository config includes a Chrome DevTools profile in headless mode. On the specialized-agent branch, it is available for opt-in selection and is not automatically granted to any agent. The system prompt includes browsing rules for small models: read results with `browser_snapshot`, only open links seen on a page, and stop after five pages.
-
-## Scoped profile example (PR #37)
-
-```json
-{
-  "mcpServers": {"shared-search": {"command": "your-installed-search-server", "args": []}},
-  "agents": {"reviewer": {"mcpServers": {"private-review": {"command": "your-installed-review-server", "args": []}}}}
-}
+```ts
+useGlobalMcpServers: [{
+  serverId: "openserp",
+  tools: ["any_search", "extract", "batch_extract", "list_engines"],
+}]
 ```
 
-These are configuration placeholders, not installation commands. Select shared profiles with `capabilities.useGlobalMcpServers` and private ones with `capabilities.mcp`, using `{serverId, tools}` grants. Names exposed to models are namespaced as `mcp__global__<server>__<tool>` or `mcp__agent__<agent>__<server>__<tool>`. Task input cannot add profiles or expand grants.
+`any_search` uses a preferred-engine order with provider fallback. `extract` reads one page and `batch_extract` reads multiple pages; search snippets are leads rather than full reports. `list_engines` reports health. Other advertised MCP tools, including the separate engine-specific `search`, are not granted. The orchestrator and analyst have no OpenSERP grant.
 
+There is no agent-browser adapter or browser session configuration. The existing MCP manager owns lazy connection discovery, tool names, correlation, protocol validation and shutdown. See [Research and Analysis](Research-and-Analysis) for the request budgets and workflow.
 
-## Core module refactor (PR #38)
+## Other shared and private servers
 
-[Core Modules](Core-Modules) describes [PR #38](https://github.com/himansu9805/wingman-harness/pull/38): the `refactor/core-modules` layout, agent registration, typed browser capabilities and evidence contracts. Use that branch until it is merged.
+A shared profile lives in `mcpServers` and is selected with `capabilities.useGlobalMcpServers`. A private profile lives in `agents[agentId].mcpServers` and is selected with `capabilities.mcp`. Each selection is `{serverId, tools}`, with original server tool names; `tools: "all"` explicitly grants every discovered tool on that profile. Empty selections grant nothing.
+
+Models see `mcp__global__<server>__<tool>` or `mcp__agent__<agent>__<server>__<tool>`. Models cannot create profiles or widen grants. Global connections are shared by the runtime; private profiles are scoped to their owning role.
+
+MCP calls are not covered by Wingman's shell-command approval flow. Configure trusted servers and narrow grants. An MCP `isError` response becomes a correlated tool error; transport exceptions remain uncertain execution and are not automatically replayed. Missing configuration yields an empty catalogue; malformed profiles, unavailable selections or discovery failures fail explicitly.
+
+References: [OpenSERP](https://github.com/karust/openserp), [official MCP server](https://github.com/openserpapi/mcp), [MCP tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools).

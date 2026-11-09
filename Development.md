@@ -21,6 +21,7 @@ Run from the repository root.
 | `npm run dev:server` | Build core first, then watch core and server source files and restart on changes. |
 | `npm run build` | Build core, then the CLI and server. |
 | `npm run typecheck` | Type-check every workspace. |
+| `npm run test:research` | Verify the installed OpenSERP MCP bridge against a local API fixture. |
 | `npm test` | Build required packages and run the default service-free suites. |
 | `npm run test:postgres` | Run isolated-schema persistence tests against `TEST_POSTGRES_CONNECTION_STRING`. |
 | `npm start -w @wingman/cli` | Run the built CLI. |
@@ -120,4 +121,4 @@ From the repository root, `npm run format` applies pinned Oxfmt formatting and `
 
 ## Core module refactor (PR #38)
 
-[Core Modules](Core-Modules) describes [PR #38](https://github.com/himansu9805/wingman-harness/pull/38): the `refactor/core-modules` layout, agent registration, typed browser capabilities and evidence contracts. Use that branch until it is merged.
+[Core Modules](Core-Modules) describes the domain layout and modular agent registration introduced in merged [PR #38](https://github.com/himansu9805/wingman-harness/pull/38). [Research and Analysis](Research-and-Analysis) covers the orchestrator, OpenSERP and research budgets.

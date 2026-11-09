@@ -1,15 +1,13 @@
 # Specialized agents and task delegation
 
-This page describes the specialized-agent implementation merged in [PR #37](https://github.com/himansu9805/wingman-harness/pull/37), tracking [#36](https://github.com/himansu9805/wingman-harness/issues/36).
+This page describes trusted roles, durable delegation and recovery. The orchestrator/researcher update is tracked in [the implementation PR](https://github.com/himansu9805/wingman-harness/pull/39).
 
-> Availability: the six implementation phases are on `main` and remain pre-release. The `refactor/core-modules` extension in PR #38 is documented separately in [Core Modules](Core-Modules).
-
-A coordinator can answer directly or submit one bounded task plan. Specialists work in internal checkpoint threads; their results, approvals and progress belong to the originating conversation. Delegation does not create sidebar conversations or Agenda jobs.
+An orchestrator can answer directly or submit one bounded task plan. Specialists work in internal checkpoint threads; their results, approvals and progress belong to the originating conversation. Delegation does not create sidebar conversations or Agenda jobs.
 
 ```mermaid
 flowchart LR
-    Chat[User conversation] --> Coordinator[Coordinator]
-    Coordinator --> Plan[Validate task plan]
+    Chat[User conversation] --> Orchestrator[Orchestrator]
+    Orchestrator --> Plan[Validate task plan]
     Plan --> Queue[Shared worker queue]
     Queue --> Research[Research task]
     Queue --> Compare[Comparison task]
@@ -17,45 +15,28 @@ flowchart LR
     Compare --> Review
     Review --> Approval[Human approval when required]
     Approval --> Results[Persisted task results]
-    Results --> Coordinator
-    Coordinator --> Reply[Reply in the same conversation]
+    Results --> Orchestrator
+    Orchestrator --> Reply[Reply in the same conversation]
 ```
 
 ## Registered roles and capabilities
 
-`core/agents/configuration.ts` is the trusted application composition point. It registers definitions, shared and private tools, models and the runtime-wide concurrency limit. `CoreRuntime` owns shared models, MCP connections, memory, skills, checkpoints, delegation persistence and shutdown. Worker construction borrows these services rather than opening additional infrastructure pools.
+`packages/core/src/runtime/configuration.ts` is the trusted application composition point. It registers definitions, shared and private tools, models and the runtime-wide concurrency limit. `CoreRuntime` owns shared models, MCP connections, memory, skills, checkpoints, delegation persistence and shutdown. Worker construction borrows these services rather than opening additional infrastructure pools.
 
 The default roles are:
 
 | Agent | Purpose | Model | Default capabilities |
 | --- | --- | --- | --- |
-| `default` | Interactive coordinator | Routed | Explicit shared local tools, installed skills, memory and private `delegate_task`; scheduler tools when enabled |
-| `analyst` | Analyze supplied information | Powerful | No tools, MCP, skills or memory |
-| `operator` | Bounded command tasks | Powerful | Explicit shared `exec_bash_command` grant; no MCP, skills or memory |
+| `orchestrator` | Plan requests and synthesize specialist results | Routed | Explicit memory and skill tools, private `delegate_task`; scheduling tools when enabled; no shell or web access |
+| `researcher` | Gather sourced information and evidence gaps | Powerful | OpenSERP `any_search`, `extract`, `batch_extract`, `list_engines`; no shell or memory |
+| `analyst` | Interpret supplied information | Powerful | No tools, MCP, skills or memory |
+| `operator` | Bounded command tasks | Powerful | Shared `exec_bash_command` grant under normal approvals; no MCP, skills or memory |
 
 Capabilities are opt-in. A globally available tool or MCP profile is not inherited automatically. `useGlobalTools` and `useGlobalMcpServers` select shared capabilities; `tools` and `mcp` select capabilities private to the agent. `skills` and `memory` also control prompt context. Unknown names and inconsistent selections fail validation.
 
-To add a read-only reviewer, register a definition and allow it as a delegation target in `loadAgentConfiguration`:
+Create a role with `defineAgent`, declare its explicit capabilities and `delegatedBy: ["orchestrator"]`, then register it in `agents/builtins/index.ts`. See [Core Modules](Core-Modules) for the complete example. The orchestrator explicitly lists its built-in targets: `analyst`, `operator` and `researcher`. Module assembly deduplicates those targets and adds authorized extension roles.
 
-```ts
-const coordinator = createDefaultAgentDefinition(settings.SCHEDULER_ENABLED);
-const reviewer = {
-  ...analystAgentDefinition,
-  id: "reviewer",
-  description: "Reviews supplied findings for gaps and unsupported claims",
-  instructions: "Review only the supplied task data. Identify uncertainty and unsupported claims.",
-};
-coordinator.delegation.agents.push("reviewer");
-
-return {
-  definitions: [coordinator, analystAgentDefinition, operatorAgentDefinition, reviewer],
-  globalTools: createLocalTools(skills),
-  models: { fast: fastModel, powerful: strongModel, routingMiddleware: modelRouter },
-  delegationConcurrency: 4,
-};
-```
-
-No coordinator branching code is required. Private tools are supplied through `agentTools[agentId]` and selected by the definition. [MCP Servers](MCP-Servers) describes the equivalent shared/private profile selection.
+Research and interpretation use an explicit researcher task followed by an analyst task with `dependsOn: ["research"]`. A request for collected facts can use the researcher alone; the runtime does not append an analyst automatically. The orchestrator checks statuses and evidence before replying. Failed research blocks dependent analysis, and the orchestrator has no web or shell tool with which to repeat the work itself.
 
 ## Task contract and dependencies
 
@@ -64,9 +45,8 @@ The model's `delegate_task` tool accepts a `tasks` array, including for a single
 ```json
 {
   "tasks": [
-    {"key":"research","agentId":"analyst","objective":"Analyze the supplied options","context":"Only necessary task data","expectedResult":"Findings and uncertainties","dependsOn":[]},
-    {"key":"compare","agentId":"analyst","objective":"Compare the supplied constraints","context":"Only necessary constraints","expectedResult":"Tradeoffs","dependsOn":[]},
-    {"key":"verify","agentId":"operator","objective":"Verify the findings with permitted commands","context":"Use the normal command policy","expectedResult":"Verified observations or explicit limitations","dependsOn":["research","compare"]}
+    {"key":"research","agentId":"researcher","objective":"Gather reliable source evidence for the user question","context":"Preserve the user's scope and requested dates","expectedResult":"Cited facts, observed dates and evidence gaps","dependsOn":[]},
+    {"key":"analysis","agentId":"analyst","objective":"Analyze the supplied research evidence","context":"Distinguish observations from interpretation","expectedResult":"Supported findings, limitations and citations","dependsOn":["research"]}
   ]
 }
 ```
@@ -82,10 +62,10 @@ Ready tasks run in dependency order. Tool-free workers may run concurrently. A w
 | `delegation.maxTasks` | 8 | Tasks in one plan; hard maximum 8 |
 | `delegation.maxConcurrency` | 2 | Parallel ready workers in one plan; maximum 4 |
 | `AgentConfiguration.delegationConcurrency` | 4 | Simultaneous workers across one runtime; maximum 16 |
-| `delegation.maxModelCalls` | 8 | Provider-call attempts per child across approval resumes; maximum 100 |
-| `delegation.timeoutMs` | 30000 | Child processing budget across resumes and queue-wait deadline; maximum 120000 |
+| Orchestrator `delegation.maxModelCalls` | 24 | Provider-call attempts per child across approval resumes; maximum 100 |
+| Orchestrator `delegation.timeoutMs` | 120000 | Child processing budget across resumes and queue-wait deadline; maximum 120000 |
 
-Only one coordinator level is supported. Delegated agents must use a fixed model and cannot delegate recursively. Worker tool calls are bounded to 32 and persisted result sizes are bounded. Each final task preview contains at most 4000 characters; prerequisite context uses a smaller serialized bound. Truncation is explicit.
+Only one orchestrator level is supported. Delegated agents must use a fixed model and cannot delegate recursively. Researcher execution is limited to 120 seconds and 24 model calls; analyst and operator select 30 seconds and 8 model calls, always bounded by the parent ceiling. Worker tool records are bounded to 32 and persisted result sizes are bounded. `execution.toolCallLimits` adds per-tool attempt limits; the researcher dispatches at most eight search requests and one engine-health check per task, with exhausted tools removed while extraction remains available. See [Research and Analysis](Research-and-Analysis). Each final task preview contains at most 4000 characters; prerequisite context uses a smaller serialized bound. Truncation is explicit.
 
 Concurrency and exclusive permits are process-local. They are not a distributed cross-replica lock, OS sandbox or filesystem isolation. Continue to use a single scheduler owner per database. Execution isolation is tracked separately in #30.
 
@@ -93,7 +73,7 @@ Concurrency and exclusive permits are process-local. They are not a distributed 
 
 Workers use the same command validation and approval policy as direct execution. A child pause becomes a parent approval bridge. Public approval IDs are opaque; `execution.agentId`, `execution.taskId` and `execution.toolCallId` identify the owner. Match the internal task ID to the plan snapshot for its task key.
 
-Use the existing GET pending and POST resume endpoints. Submit a boolean answer for every pending ID exactly once. A true answer permits that command; false declines it. A coordinator or another worker cannot approve on the user's behalf. Sequential approval rounds preserve their interrupt positions so an earlier answer cannot authorize a later command.
+Use the existing GET pending and POST resume endpoints. Submit a boolean answer for every pending ID exactly once. A true answer permits that command; false declines it. An orchestrator or another worker cannot approve on the user's behalf. Sequential approval rounds preserve their interrupt positions so an earlier answer cannot authorize a later command.
 
 A plan drains its active wave before exposing approvals. Completed prerequisites do not run again when an approval resumes. Processing/model-call budgets survive pauses; approval idle time does not consume the processing budget.
 
@@ -110,7 +90,7 @@ The existing parent SSE stream carries:
 - `delegation_plan`: a complete bounded snapshot of the plan and all task states, including pending/blocked tasks, dependencies, results, approval decisions, per-task usage and timing.
 - `run`: inclusive API-run and user-turn timing/token metadata.
 
-Replace a plan snapshot with the next snapshot for its `planId`. Do not add repeated snapshots, task tokens or cached results to the turn total. `run.metadata.turn.usage` already includes coordinator and worker calls; routing-classifier usage is excluded. Missing provider counts remain null/unavailable or partial. Reserved worker attempts without a usage report are explicitly reconciled as missing.
+Replace a plan snapshot with the next snapshot for its `planId`. Do not add repeated snapshots, task tokens or cached results to the turn total. `run.metadata.turn.usage` already includes orchestrator and worker calls; routing-classifier usage is excluded. Missing provider counts remain null/unavailable or partial. Reserved worker attempts without a usage report are explicitly reconciled as missing.
 
 Plan elapsed time is wall-clock time. Child processing durations can overlap and must not be summed to derive plan or turn elapsed time. Timing fields describe `asOf`, not a browser stopwatch. Approval waiting is separate from active processing.
 
@@ -127,4 +107,4 @@ In Bruno, run Create thread, Events and **Delegate a task plan**. After a pause,
 
 ## Core module refactor (PR #38)
 
-[Core Modules](Core-Modules) describes [PR #38](https://github.com/himansu9805/wingman-harness/pull/38): the `refactor/core-modules` layout, agent registration, typed browser capabilities and evidence contracts. Use that branch until it is merged.
+[Core Modules](Core-Modules) describes the domain layout and modular agent registration introduced in merged [PR #38](https://github.com/himansu9805/wingman-harness/pull/38). [Research and Analysis](Research-and-Analysis) covers the orchestrator, OpenSERP and research budgets.

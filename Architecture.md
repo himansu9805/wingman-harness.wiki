@@ -29,7 +29,7 @@ Core is ESM. The CLI runs it from source in development and from `dist/` when bu
 
 ## The agent loop
 
-Each turn runs a [LangGraph](https://langchain-ai.github.io/langgraphjs/) agent created with LangChain's `createAgent` (`packages/core/src/core/agent.ts`):
+Each turn runs a [LangGraph](https://langchain-ai.github.io/langgraphjs/) agent created with LangChain's `createAgent` (`packages/core/src/agents/agent.ts`):
 
 1. **Route.** The model-router middleware asks the classifier whether the latest message needs the fast or the strong model.
 2. **Prompt.** The system prompt is rebuilt before every model call: base rules, the current date and time, the memory index and the skill index (`core/prompt.ts`).
@@ -39,7 +39,7 @@ In the specialized-agent branch, graphs receive only the local tools, skills, me
 
 ## Turns
 
-`packages/core/src/core/turn.ts` wraps the graph so the CLI and the server share one implementation:
+`packages/core/src/conversations/turn.ts` wraps the graph so the CLI and the server share one implementation:
 
 | Function | What it does |
 | --- | --- |
@@ -105,4 +105,4 @@ Event history is durable; active execution and process-local locks are not. A pr
 
 ## Core module refactor (PR #38)
 
-[Core Modules](Core-Modules) describes [PR #38](https://github.com/himansu9805/wingman-harness/pull/38): the `refactor/core-modules` layout, agent registration, typed browser capabilities and evidence contracts. Use that branch until it is merged.
+[Core Modules](Core-Modules) describes the domain layout and modular agent registration introduced in merged [PR #38](https://github.com/himansu9805/wingman-harness/pull/38). [Research and Analysis](Research-and-Analysis) covers the orchestrator, OpenSERP and research budgets.

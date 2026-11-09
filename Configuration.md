@@ -70,3 +70,7 @@ The router can switch models between turns of the same conversation. It uses the
 | `skills/` | [Skills](Writing-Skills), one folder per skill. |
 | `mcp.config.json` | [MCP servers](MCP-Servers). |
 | `memory.lbug` | The [memory](Memory) graph database, created automatically. |
+
+## Research service
+
+The shared `openserp` profile in `mcp.config.json` sets the MCP process environment: `OPENSERP_BACKEND=oss` and `OPENSERP_BASE_URL=http://127.0.0.1:7000`. Update that profile for a different service address. The API container is managed separately; the harness starts only the installed MCP bridge. See [MCP Servers](MCP-Servers) and [Research and Analysis](Research-and-Analysis).

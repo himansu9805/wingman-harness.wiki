@@ -143,7 +143,7 @@ See [Scheduled Tasks](Scheduled-Tasks#http-task-management) for the task listing
 
 ## Delegated execution (PR #37)
 
-The specialized-agent implementation is available in PR #37 and remains unreleased until merge; see [Specialized Agents](Specialized-Agents) for availability.
+Specialized agents use the shared runtime and durable task-plan machinery described in [Specialized Agents](Specialized-Agents).
 
 The specialized-agent branch adds `delegation`, `agent_activity` and complete `delegation_plan` snapshots to the existing SSE endpoint. Message/resume acceptance remains `202 {runId}`; human approval still uses GET pending and POST resume. Pending approvals include `execution: {agentId, taskId, toolCallId}`. IDs are opaque and the exact current batch must be answered. A plan pause does not complete the user turn.
 

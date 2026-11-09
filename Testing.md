@@ -111,7 +111,7 @@ Docker Postgres tests additionally verify concurrent journal writers, failed-wri
 
 ## Specialized agents and client verification (PR #37)
 
-The specialized-agent implementation is available in PR #37 and remains unreleased until merge; see [Specialized Agents](Specialized-Agents) for availability.
+Specialized agents use the shared runtime and durable task-plan machinery described in [Specialized Agents](Specialized-Agents).
 
 The specialized-agent branch adds deterministic delegation, plan, observation and CLI reporter tests. HTTP tests check durable plan snapshots, exact approval ownership and inclusive usage. Web tests verify task-scoped tool identifiers, snapshot replacement, prompt ownership during abandoned-plan cleanup, accessible disclosure controls and independent approval decisions. Postgres tests reconnect paused plans and verify competing ownership and child cleanup. See [Specialized Agents](Specialized-Agents).
 
@@ -132,4 +132,10 @@ The Bruno collection includes Delegate a task plan, complete pending-batch captu
 
 ## Core module refactor (PR #38)
 
-[Core Modules](Core-Modules) describes [PR #38](https://github.com/himansu9805/wingman-harness/pull/38): the `refactor/core-modules` layout, agent registration, typed browser capabilities and evidence contracts. Use that branch until it is merged.
+[Core Modules](Core-Modules) describes the domain layout and modular agent registration introduced in merged [PR #38](https://github.com/himansu9805/wingman-harness/pull/38). [Research and Analysis](Research-and-Analysis) covers the orchestrator, OpenSERP and research budgets.
+
+## OpenSERP and research budgets
+
+`npm run test:research` runs the installed official MCP server against a local API fixture. It checks role grants, search and extraction, batch partial failures, truncation and errors. It needs Node dependencies and permission to listen locally, but no live OpenSERP container, model credentials or Postgres. The former `test:browser` command and agent-browser fixture have been removed.
+
+The normal core suite verifies atomic per-tool allowances for parallel calls, persisted failed-attempt accounting and replay, explicit researcher/analyst plans, timeout blocking, and orchestrator capability boundaries. Web tests verify tool/delegation order for live, saved and partial-history turns and plan-snapshot updates.

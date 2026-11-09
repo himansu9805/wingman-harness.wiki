@@ -58,6 +58,6 @@ Bruno includes **Run metadata** and updated **Events** requests. Unit and HTTP t
 
 ## Delegated work (PR #37)
 
-The specialized-agent implementation is available in PR #37 and remains unreleased until merge; see [Specialized Agents](Specialized-Agents) for availability.
+Specialized agents use the shared runtime and durable task-plan machinery described in [Specialized Agents](Specialized-Agents).
 
 On the specialized-agent branch, `usage` and `turn.usage` include coordinator and delegated worker calls once. `delegation_plan` SSE snapshots provide per-task provider counts, attempted/missing call counts, processing/approval waiting and bounded results. Replace each plan snapshot rather than summing updates. Unknown token counts remain unavailable or partial; token subsets remain subsets. Parallel task durations overlap, so use parent turn timing or plan elapsed time for wall-clock duration. Snapshots describe their recorded `asOf` time. See [Specialized Agents](Specialized-Agents).

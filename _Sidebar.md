@@ -13,6 +13,7 @@
 
 **Extending**
 - [Specialized Agents](Specialized-Agents)
+- [Research and Analysis](Research-and-Analysis)
 - [Writing Skills](Writing-Skills)
 - [MCP Servers](MCP-Servers)
 - [Memory](Memory)

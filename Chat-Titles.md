@@ -1,6 +1,6 @@
 # Chat Titles
 
-Implementation: [PR #40](https://github.com/himansu9805/wingman-harness/pull/40), closing [issue #29](https://github.com/himansu9805/wingman-harness/issues/29). Until it merges, use branch `feat/29-chat-titles`.
+Available on `main`, merged in [PR #40](https://github.com/himansu9805/wingman-harness/pull/40), closing [issue #29](https://github.com/himansu9805/wingman-harness/issues/29).
 
 The NestJS backend creates a concise title from the first user query. It immediately saves the existing readable fallback (up to 80 Unicode codepoints), then generates a title in the background using the configured fast model after the first response or approval pause is published. This avoids competing with the agent’s initial inference on that shared model. Message acceptance, tool approvals and the agent's final reply do not wait for title generation.
 

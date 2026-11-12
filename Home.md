@@ -14,6 +14,7 @@ The [README](https://github.com/himansu9805/wingman-harness#readme) covers the q
 - **[HTTP API](HTTP-API):** endpoints, stream events, errors and the approval round trip.
 - **[Command Approval and Security](Command-Approval-and-Security):** how shell commands are checked, and how to run Wingman safely.
 - **[Scheduled Tasks](Scheduled-Tasks):** reminders and recurring jobs.
+- **[OpenShell Sandbox](OpenShell-Sandbox):** isolated command execution and gateway setup.
 
 ## Extending Wingman
 

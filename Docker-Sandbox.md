@@ -14,6 +14,19 @@ The container runs as a non-root user with all capabilities dropped, `no-new-pri
 
 `/tmp` is memory-backed: files persist across commands while the container is running, but are lost if it stops or Docker restarts. Wingman removes the conversation's container when its thread is deleted. The application and its host-side MCP servers remain outside the container. Docker daemon access is privileged, so run Wingman only with a trusted Docker daemon and protect access to it.
 
+## Container lifecycle
+
+By default Wingman keeps containers running on graceful shutdown and expires them after 24 hours without a sandbox command. Configure the policy in the root `.env`:
+
+```dotenv
+SANDBOX_IDLE_TIMEOUT_HOURS=24
+SANDBOX_SHUTDOWN_ACTION=retain
+```
+
+The idle timeout is measured from completion of the last sandbox command, with a minimum of one minute. Wingman checks on startup and every five minutes while running; active sandbox commands are protected from expiry. Expiry removes the container and its temporary files. The conversation remains, but future sandbox commands report that its workspace expired; start a new conversation for a new workspace. After a crash, there is no independent cleanup while Wingman is stopped: overdue containers are removed on its next startup.
+
+Set `SANDBOX_SHUTDOWN_ACTION=stop` to stop idle tracked containers during graceful shutdown instead of retaining them. Stopping destroys their `/tmp` files; those conversations will report a stopped container on the next command. This option affects tracked containers shared through the same database and Docker daemon, including idle ones used by another Wingman instance; active commands are skipped. Neither expiry nor shutdown cleanup affects unrelated Docker containers. Deleting a conversation removes its container immediately.
+
 If a request is canceled or its Docker connection is interrupted, the remote command's outcome can be uncertain; avoid automatically retrying side effects. A command that reaches the deadline can exit with status 124, which a program can also return on its own.
 
 For an opt-in real integration test, set `TEST_POSTGRES_CONNECTION_STRING` to a test database and run `npm run test:docker -w @wingman/core`. The test builds the image, creates a temporary container and database schema, verifies isolation and file reuse, and cleans up its test resources.

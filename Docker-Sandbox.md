@@ -24,7 +24,7 @@ Output is retained in a bounded buffer in the server process. A reconnect can re
 
 The shell environment and working directory last for the life of the shell session. Stopping, removing, or replacing the container ends the session. A server restart also ends the server-owned shell session even when the container is retained; the next command starts a new shell and reports that previous shell state is unavailable. Files in `/tmp` survive a graceful server restart while the container remains running, but are lost if the container stops or is removed.
 
-If a command is interrupted or its outcome cannot be established, Wingman records that uncertainty and blocks further commands in the sandbox. Use **Stop container** or **Remove container** in the Sandbox menu to reset it. Both actions discard `/tmp` files; the conversation remains. The next command restarts a stopped container or creates a replacement. Commands are not automatically retried after an uncertain outcome.
+If a command is interrupted or its outcome cannot be established, Wingman records that uncertainty and blocks further commands in the sandbox. Use **Stop container** or **Remove container** in the Sandbox menu to reset it. Both actions wait for any active command to finish and discard `/tmp` files; the conversation remains. The next command restarts a stopped container or creates a replacement. Commands are not automatically retried after an uncertain outcome.
 
 By default Wingman retains containers on graceful shutdown and expires idle sandboxes after 24 hours. Configure:
 

@@ -1,22 +1,22 @@
 # Command Approval and Security
 
-Wingman's shell tool can run commands on the machine it runs on. This page explains how commands are checked and how to run Wingman safely.
+Wingman's command tool can run commands on the host or in a Docker sandbox, depending on trusted configuration. This page explains how each target is checked.
 
 ## How commands are checked
 
 `exec_bash_command` (`packages/core/src/capabilities/commands.ts`) handles every command in three steps:
 
-1. **Parse.** The command is split into arguments without a shell. Shell syntax (heredocs, pipes, `;`, `&&`, `$()`, redirects, wildcards) is rejected, so each command can be judged on its own.
-2. **Check.** The arguments are matched against a deny list, then an allow list. Deny wins.
-3. **Act.**
+1. **Select target.** Trusted configuration chooses host or sandbox; the model cannot change it.
+2. **Check.** Host commands use the argument parser and host deny/allow rules below. In sandbox mode, the full command is run by the sandbox shell: only a conservative set of simple allowlisted commands runs without approval; all other commands and shell scripts require approval.
+3. **Act.** The approved command runs on its selected target, with no fallback from sandbox to host.
 
 | Verdict | Default patterns | What happens |
 | --- | --- | --- |
 | Allow | `docker ps`, `docker ps *`, `git status`, `git log *`, `ls *`, `pwd` | Runs immediately. |
-| Deny | `rm *`, `sudo *`, `shutdown *`, `reboot *`, `kill *`, `killall *` | Blocked. Never runs. |
+| Host deny | `rm *`, `sudo *`, `shutdown *`, `reboot *`, `kill *`, `killall *` | Blocked in host mode. In sandbox mode these commands require approval. |
 | Ask | Anything else | The turn pauses until someone approves or declines. |
 
-A trailing `*` matches any further arguments. Commands run with `execFile` (no shell) and a 30-second timeout. Syntax filtering is not a complete security boundary: an approved interpreter or program can still modify files accessible to its execution target. A dedicated file-writing tool is not provided by the default operator; prompting does not add one. See [Docker Sandbox](Docker-Sandbox) for sandbox restrictions.
+A trailing `*` matches any further arguments. Host mode rejects heredocs, pipes, redirection, command chaining and wildcards and executes a single argument vector without a shell. Sandbox mode supports these constructs through `/bin/sh -c`; Wingman passes the exact script as an argument and asks for approval for the complete script. Commands have a 30-second timeout. Syntax filtering is not a complete security boundary: an approved interpreter or program can still modify files accessible to its execution target. A dedicated file-writing tool is not provided by the default operator; prompting does not add one. See [Docker Sandbox](Docker-Sandbox) for sandbox restrictions.
 
 To change the rules, edit `RULESET` in `commands.ts`.
 

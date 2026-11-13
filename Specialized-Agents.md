@@ -32,7 +32,7 @@ The default roles are:
 | `analyst` | Interpret supplied information | Powerful | No tools, MCP, skills or memory |
 | `operator` | Bounded command tasks | Powerful | Shared `exec_bash_command` grant under normal approvals; no MCP, skills or memory |
 
-The operator advertises the single-command restriction to the orchestrator. Its default shell tool rejects heredocs and redirection, so a delegation plan must not require that syntax. If an allowed tool cannot perform a requested write, the agent should report it as incomplete rather than claim a file was saved or verified.
+The operator advertises the current execution target’s command capabilities to the orchestrator. Host mode rejects heredocs and redirection; sandbox mode supports shell scripts with approval. When asked to create a file, the operator should save it using an allowed capability and verify the result before reporting a saved path.
 
 Capabilities are opt-in. A globally available tool or MCP profile is not inherited automatically. `useGlobalTools` and `useGlobalMcpServers` select shared capabilities; `tools` and `mcp` select capabilities private to the agent. `skills` and `memory` also control prompt context. Unknown names and inconsistent selections fail validation.
 

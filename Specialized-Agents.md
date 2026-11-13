@@ -32,6 +32,8 @@ The default roles are:
 | `analyst` | Interpret supplied information | Powerful | No tools, MCP, skills or memory |
 | `operator` | Bounded command tasks | Powerful | Shared `exec_bash_command` grant under normal approvals; no MCP, skills or memory |
 
+The operator advertises the single-command restriction to the orchestrator. Its default shell tool rejects heredocs and redirection, so a delegation plan must not require that syntax. If an allowed tool cannot perform a requested write, the agent should report it as incomplete rather than claim a file was saved or verified.
+
 Capabilities are opt-in. A globally available tool or MCP profile is not inherited automatically. `useGlobalTools` and `useGlobalMcpServers` select shared capabilities; `tools` and `mcp` select capabilities private to the agent. `skills` and `memory` also control prompt context. Unknown names and inconsistent selections fail validation.
 
 Create a role with `defineAgent`, declare its explicit capabilities and `delegatedBy: ["orchestrator"]`, then register it in `agents/builtins/index.ts`. See [Core Modules](Core-Modules) for the complete example. The orchestrator explicitly lists its built-in targets: `analyst`, `operator` and `researcher`. Module assembly deduplicates those targets and adds authorized extension roles.

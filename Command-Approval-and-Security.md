@@ -4,9 +4,9 @@ Wingman's shell tool can run commands on the machine it runs on. This page expla
 
 ## How commands are checked
 
-`exec_bash_command` (`packages/core/src/tools/bash.ts`) handles every command in three steps:
+`exec_bash_command` (`packages/core/src/capabilities/commands.ts`) handles every command in three steps:
 
-1. **Parse.** The command is split into arguments without a shell. Shell syntax (pipes, `;`, `&&`, `$()`, redirects, wildcards) is rejected, so each command can be judged on its own.
+1. **Parse.** The command is split into arguments without a shell. Shell syntax (heredocs, pipes, `;`, `&&`, `$()`, redirects, wildcards) is rejected, so each command can be judged on its own.
 2. **Check.** The arguments are matched against a deny list, then an allow list. Deny wins.
 3. **Act.**
 
@@ -16,9 +16,9 @@ Wingman's shell tool can run commands on the machine it runs on. This page expla
 | Deny | `rm *`, `sudo *`, `shutdown *`, `reboot *`, `kill *`, `killall *` | Blocked. Never runs. |
 | Ask | Anything else | The turn pauses until someone approves or declines. |
 
-A trailing `*` matches any further arguments. Commands run with `execFile` (no shell) and a 30-second timeout.
+A trailing `*` matches any further arguments. Commands run with `execFile` (no shell) and a 30-second timeout. Syntax filtering is not a complete security boundary: an approved interpreter or program can still modify files accessible to its execution target. A dedicated file-writing tool is not provided by the default operator; prompting does not add one. See [Docker Sandbox](Docker-Sandbox) for sandbox restrictions.
 
-To change the rules, edit `RULESET` in `bash.ts`.
+To change the rules, edit `RULESET` in `commands.ts`.
 
 ## Who answers an approval
 

@@ -7,7 +7,7 @@ Wingman is an npm workspaces monorepo. All agent logic lives in one package; the
 ```mermaid
 flowchart LR
     CLI["@wingman/cli<br/>terminal chat"] --> Core
-    Server["@wingman/server<br/>NestJS + SSE"] --> Core
+    Server["@wingman/server<br/>NestJS + WebSocket"] --> Core
     Web["apps/web<br/>React web app"] -.-> Server
     subgraph Core["@wingman/core"]
         Agent["Agent graph<br/>+ model router"]
@@ -23,7 +23,7 @@ flowchart LR
 | --- | --- | --- |
 | `@wingman/core` | `packages/core` | Agent graph, model router, tools, skills, MCP, memory, scheduler, turn helpers |
 | `@wingman/cli` | `apps/cli` | Readline chat loop; prints turn events |
-| `@wingman/server` | `apps/server` | NestJS API; owns background turns and replayable SSE |
+| `@wingman/server` | `apps/server` | NestJS API; owns background turns and replayable WebSocket events |
 
 Core is ESM. The CLI runs it from source in development and from `dist/` when built. The server is CommonJS and loads core's built `dist/` with `require()`.
 
@@ -35,7 +35,7 @@ Each turn runs a [LangGraph](https://langchain-ai.github.io/langgraphjs/) agent 
 2. **Prompt.** The system prompt is rebuilt before every model call: base rules, the current date and time, the memory index and the skill index (`core/prompt.ts`).
 3. **Think and act.** The model replies or calls tools. Tool results go back to the model, and the loop repeats until it answers.
 
-In the specialized-agent branch, graphs receive only the local tools, skills, memory and MCP tools explicitly selected by their registered definitions. Shared catalogues are available for opt-in selection, rather than inherited grants. See [Specialized Agents](Specialized-Agents) for the pre-release availability and configuration contract.
+Graphs receive only the local tools, skills, memory and MCP tools explicitly selected by their registered definitions. Shared catalogues are available for opt-in selection, rather than inherited grants. See [Specialized Agents](Specialized-Agents) for the configuration contract.
 
 ## Turns
 
@@ -51,7 +51,7 @@ In the specialized-agent branch, graphs receive only the local tools, skills, me
 | `getThreadMessages` | Reads user-visible history and matches results to assistant tool calls. |
 | `deleteThreadState` | Removes saved thread state through the public checkpointer API. |
 
-Progress (route choice, raw confidence and candidate probabilities, tool calls and results, skills, memory use) is reported through an `onEvent` callback. Every handler is asynchronous and awaited. The CLI prints events; the server persists them to a Postgres journal before SSE subscribers receive them.
+Progress (route choice, raw confidence and candidate probabilities, tool calls and results, skills, memory use) is reported through an `onEvent` callback. Every handler is asynchronous and awaited. The CLI prints events; the server persists them to a Postgres journal before WebSocket subscribers receive them.
 
 ## Pausing and resuming
 
@@ -90,7 +90,7 @@ The server owns and closes the catalogue connection pool. See [HTTP API](HTTP-AP
 
 `TurnRunner` reserves thread mutations before validation and owns abort controllers independently of HTTP requests. Message and resume requests return `202 {runId}`. A run persists its progress and terminal event; GET subscriptions replay and poll the same journal, avoiding a replay/live handoff gap. Each subscriber has bounded page reads, socket backpressure and a disconnect signal that never cancels execution.
 
-The thread counter is incremented and the event inserted in one SQL statement. Row locking serializes concurrent writers for that thread. SSE IDs combine the thread ID and decimal sequence; reconnects use `Last-Event-ID`.
+The thread counter is incremented and the event inserted in one SQL statement. Row locking serializes concurrent writers for that thread. Event IDs combine the thread ID and decimal sequence; WebSocket reconnects use the `after` query parameter.
 
 The server starts the scheduler after repositories and agent initialization. Jobs share the runner, preserve approvals and publish scheduled results. API scheduling tools receive an explicit originating-thread binding; CLI turns do not set it. Run one scheduler owner per database.
 

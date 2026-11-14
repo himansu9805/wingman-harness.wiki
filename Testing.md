@@ -25,7 +25,7 @@ access when running them inside a sandbox.
 | `packages/core/tests/history.test.mjs` | User-visible history, stable IDs, matching tool results, bounded previews and checkpoint deletion |
 | `apps/server/tests/thread.repository.test.mjs` | Thread metadata, first-message titles, keyset pagination and deletion markers in the test repository |
 | `apps/cli/tests/route.test.mjs` | Routing probability percentages, zero confidence, tiny probabilities and older events without scores |
-| `apps/server/tests/http.test.mjs` | Actual Nest controllers, dependency injection and token guard over HTTP: validation, SSE, approvals, explicit creation, list/history pagination, deletion retries, concurrency, cleanup, failures and disconnects |
+| `apps/server/tests/http.test.mjs` | Actual Nest controllers, dependency injection and token guard over HTTP: validation, WebSocket replay, approvals, explicit creation, list/history pagination, deletion retries, concurrency, cleanup, failures and disconnects |
 
 `tests/fixtures/approval-agent.mjs` supplies a deterministic chat model and an
 approval tool whose only side effect is appending to an in-memory array. The
@@ -113,7 +113,7 @@ Docker Postgres tests additionally verify concurrent journal writers, failed-wri
 
 Specialized agents use the shared runtime and durable task-plan machinery described in [Specialized Agents](Specialized-Agents).
 
-The specialized-agent branch adds deterministic delegation, plan, observation and CLI reporter tests. HTTP tests check durable plan snapshots, exact approval ownership and inclusive usage. Web tests verify task-scoped tool identifiers, snapshot replacement, prompt ownership during abandoned-plan cleanup, accessible disclosure controls and independent approval decisions. Postgres tests reconnect paused plans and verify competing ownership and child cleanup. See [Specialized Agents](Specialized-Agents).
+The test suite includes deterministic delegation, plan, observation and CLI reporter tests. HTTP tests check durable plan snapshots, exact approval ownership and inclusive usage. Web tests verify task-scoped tool identifiers, snapshot replacement, prompt ownership during abandoned-plan cleanup, accessible disclosure controls and independent approval decisions. Postgres tests reconnect paused plans and verify competing ownership and child cleanup. See [Specialized Agents](Specialized-Agents).
 
 Use `npm run format` and `npm run format:check` from the monorepo root. Oxfmt is pinned as a root development dependency; generated Astryx files and build output are excluded. CI checks formatting before building.
 
@@ -125,7 +125,7 @@ npm run dev:test-api -w @wingman/web
 WINGMAN_API_URL=http://127.0.0.1:3001 WINGMAN_API_TOKEN=web-development-test-only npm run dev:web
 ```
 
-Send a request to see two tool-free analyses followed by harmless demo verification. The fixture uses real graph/checkpoint/approval and Nest/SSE paths with fictional tool results. Stop both temporary processes afterward. Production `.env` files are not needed.
+Send a request to see two tool-free analyses followed by harmless demo verification. The fixture uses real graph/checkpoint/approval and Nest/WebSocket paths with fictional tool results. Stop both temporary processes afterward. Production `.env` files are not needed.
 
 The Bruno collection includes Delegate a task plan, complete pending-batch capture and explicit batch/mixed approval examples. Its live-model smoke test does not guarantee a particular model planning decision.
 

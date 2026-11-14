@@ -20,14 +20,14 @@ The generated title and its `thread_title` journal event commit in a single Post
 
 ## Client notification
 
-The existing persistent `/threads/:threadId/events` stream emits:
+The existing persistent `/threads/:threadId/events/ws` stream emits:
 
 ```text
 event: thread_title
 data: {"type":"thread_title","title":"Inspect Docker containers","runId":"<original-run-id>","createdAt":"<timestamp>"}
 ```
 
-Normal SSE IDs remain `<threadId>:<sequence>`. The event can arrive before or after `done`, or while the turn is paused for approval. It updates catalogue/header text without changing turn status, pending approvals or chat activity. Replays are idempotent. The selected chat updates immediately; other chats receive persisted titles through the existing catalogue refresh. Generated titles remain authoritative over an older in-flight catalogue response. Refreshing or opening the chat again reads the persisted title.
+Durable event IDs remain `<threadId>:<sequence>`. The event can arrive before or after `done`, or while the turn is paused for approval. It updates catalogue/header text without changing turn status, pending approvals or chat activity. Replays are idempotent. The selected chat updates immediately; other chats receive persisted titles through the existing catalogue refresh. Generated titles remain authoritative over an older in-flight catalogue response. Refreshing or opening the chat again reads the persisted title.
 
 ## Verification
 

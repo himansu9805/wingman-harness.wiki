@@ -110,7 +110,7 @@ The [thread API guide](HTTP-API) records the breaking explicit-creation contract
 
 ## API execution model
 
-`POST /messages` and `/resume` accept work with `202 {runId}`; `GET /events` owns the long-lived subscription. Use the updated Bruno collection interactively, or keep `curl -N` open in a separate terminal. `THREAD_EVENTS` injects the journal, and `TurnRunner` owns process-local mutation reservations. Runtime injection also supplies scheduler start/stop and task-run recording, so tests replace external services while exercising real HTTP handlers.
+`POST /messages` and `/resume` accept work with `202 {runId}`; the `/threads/:id/events/ws` WebSocket owns the long-lived subscription. Use the Bruno collection for HTTP calls and a WebSocket client for events; see [HTTP API](HTTP-API). `THREAD_EVENTS` injects the journal, and `TurnRunner` owns process-local mutation reservations. Runtime injection also supplies scheduler start/stop and task-run recording, so tests replace external services while exercising real HTTP handlers.
 
 For backend development, run one server and one scheduler owner per database. Keep `SCHEDULER_ENABLED=false` in any CLI process sharing that server's database. Detailed API and reconnect contracts live in [HTTP API](HTTP-API).
 

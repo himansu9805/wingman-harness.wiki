@@ -7,7 +7,7 @@ The domain layout was introduced in merged [PR #38](https://github.com/himansu98
 ```text
 packages/core/src/
   agents/               role definitions, modules, registry and graph construction
-    builtins/            orchestrator, analyst, operator and researcher modules
+    builtins/            orchestrator, analyst, coder and researcher modules
   capabilities/          shared local tools; grants remain explicit
   conversations/         turns, approvals, history and tool previews
   delegation/            plans, workers, budgets, accounting and evidence contracts
@@ -47,10 +47,10 @@ For an existing shared MCP profile, set `capabilities.useGlobalMcpServers: [{ se
 
 A module that needs application-owned private tools can supply `tools`, select their names in `capabilities.tools`, and optionally implement `prepare` and `resources`. `prepare` discovers external capabilities before graph execution. The runtime releases execution resources on terminal completion, cancellation or deletion, retains them through approval pauses, and drains them before closing MCP connections at shutdown. Cleanup failures remain errors rather than being silently treated as successful cleanup.
 
-The orchestrator's delegation limits are ceilings. A specialist's optional `execution` budget can be smaller, and cannot exceed those ceilings. The orchestrator permits delegated work up to 120 seconds and 24 model calls. The researcher selects a 120-second/24-call budget; analyst and operator roles retain their explicit 30-second/8-call limits. OpenSERP operations are tool calls within the researcher execution budget, not a separate reasoning agent.
+The orchestrator's delegation limits are ceilings. A specialist's optional `execution` budget can be smaller, and cannot exceed those ceilings. The orchestrator permits delegated work up to 120 seconds and 24 model calls. The researcher selects a 120-second/24-call budget; analyst selects 30 seconds/8 calls, while coder selects 120 seconds/8 calls. OpenSERP operations are tool calls within the researcher execution budget, not a separate reasoning agent.
 
 ## Built-in roles
 
-The orchestrator explicitly lists `analyst`, `operator` and `researcher` in its delegation targets. A module's `delegatedBy` declares additional authorized callers; assembly adds missing targets without duplicating explicit ones. New modules need one registration in `agents/builtins/index.ts`, not dispatcher-specific branches.
+The orchestrator explicitly lists `analyst`, `coder` and `researcher` in its delegation targets. A module's `delegatedBy` declares additional authorized callers; assembly adds missing targets without duplicating explicit ones. New modules need one registration in `agents/builtins/index.ts`, not dispatcher-specific branches.
 
 [Research and Analysis](Research-and-Analysis) describes role responsibilities, OpenSERP tool grants, per-tool budgets and failure behavior. [MCP Servers](MCP-Servers) documents connection configuration. [Testing](Testing) lists the verification commands.

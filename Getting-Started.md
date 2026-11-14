@@ -10,6 +10,7 @@ This guide takes you from a fresh clone to a working CLI and API. For a shorter 
 | An OpenAI-compatible chat endpoint | [Ollama](https://ollama.com) for a fully local setup, or OpenAI. |
 | A TypeSafe-compatible classifier endpoint | Used to route each turn. See [Configuration → Models](Configuration#models). |
 | PostgreSQL | Required by current startup settings; stores API thread metadata, conversation checkpoints and optional scheduled tasks. |
+| Docker CLI and running daemon | Required for sandboxed shell execution. Start Docker Desktop or Docker Engine and verify `docker info` succeeds before starting Wingman. |
 
 ## 2. Install
 

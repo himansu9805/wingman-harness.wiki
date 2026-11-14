@@ -6,7 +6,7 @@ Available on `main`, merged in [PR #39](https://github.com/himansu9805/wingman-h
 
 The orchestrator owns the user request: choose a direct answer or a bounded task plan, select registered specialists, state objectives and dependencies, and synthesize their results. It has memory, skill and optional scheduling capabilities, but no browser, web-search or shell access.
 
-The researcher gathers external information using explicitly selected OpenSERP tools. It returns source titles, direct URLs, observed publication/event dates, supported facts and excerpts, disagreements and missing evidence. The analyst interprets supplied evidence without external tools. The operator handles bounded command tasks with normal human approvals.
+The researcher gathers external information using explicitly selected OpenSERP tools. It returns source titles, direct URLs, observed publication/event dates, supported facts and excerpts, disagreements and missing evidence. The analyst interprets supplied evidence without external tools. The coder handles coding and bounded command tasks in the conversation sandbox, with normal human approvals.
 
 ```mermaid
 flowchart LR
@@ -19,8 +19,8 @@ flowchart LR
     Evidence --> Analyst[Analyst when planned]
     Analyst --> Orchestrator
     Evidence --> Orchestrator
-    Plan --> Operator[Operator when needed]
-    Operator --> Approval[Command approval]
+    Plan --> Coder[Coder when needed]
+    Coder --> Approval[Command approval]
     Approval --> Orchestrator
     Orchestrator --> Reply[Grounded reply]
 ```

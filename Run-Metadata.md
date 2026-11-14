@@ -8,7 +8,7 @@ The server persists execution timing and provider-reported token usage in the th
 
 `GET /threads/:threadId/runs?limit=20&cursor=…` requires the same bearer token as other thread endpoints. `limit` accepts 1–100. The response is `{ runs: RunMetadata[], nextCursor: string | null }`, newest metadata update first. Each run appears once with its latest persisted snapshot. Use `nextCursor` to continue; it belongs to one thread. This is a live listing, so updates to active runs can move them between pages.
 
-`GET /threads/:threadId/events` also emits `event: run` with data `{ type: "run", runId, createdAt, metadata }`. Every SSE event now includes its persisted `createdAt` timestamp. Keep the last event ID for replay. Repeated metadata snapshots replace the previous snapshot for the same `runId`; never add their token totals together. The existing `done`, `approval`, and `error` events remain terminal signals for an execution segment; the SSE connection stays open.
+The `/threads/:threadId/events/ws` WebSocket emits JSON event frames whose `event` payload includes `{ type: "run", runId, createdAt, metadata }`. Every event includes its persisted `createdAt` timestamp. Keep the last event ID for replay. Repeated metadata snapshots replace the previous snapshot for the same `runId`; never add their token totals together. The existing `done`, `approval`, and `error` events remain terminal signals for an execution segment; the WebSocket stays open.
 
 The database initializes a partial index over run snapshots. No separate run table or manual SQL migration is required. Deleting a thread deletes its metadata with the journal. Events from before this feature have no reconstructed metadata.
 
@@ -54,10 +54,10 @@ A real zero is `0`, never null. Unknown usage is not estimated from text. Failed
 
 ## Testing
 
-Bruno includes **Run metadata** and updated **Events** requests. Unit and HTTP tests cover aggregation, missing/zero usage, approval/resume correlation, scheduled and interrupted runs, pagination, timestamps and replay. Postgres integration tests verify that the latest snapshot survives repository reconnection without duplicating earlier snapshots in pagination.
+Bruno includes **Run metadata**; use a WebSocket client or the web app for events. Unit and HTTP tests cover aggregation, missing/zero usage, approval/resume correlation, scheduled and interrupted runs, pagination, timestamps and replay. Postgres integration tests verify that the latest snapshot survives repository reconnection without duplicating earlier snapshots in pagination.
 
 ## Delegated work (PR #37)
 
 Specialized agents use the shared runtime and durable task-plan machinery described in [Specialized Agents](Specialized-Agents).
 
-On the specialized-agent branch, `usage` and `turn.usage` include coordinator and delegated worker calls once. `delegation_plan` SSE snapshots provide per-task provider counts, attempted/missing call counts, processing/approval waiting and bounded results. Replace each plan snapshot rather than summing updates. Unknown token counts remain unavailable or partial; token subsets remain subsets. Parallel task durations overlap, so use parent turn timing or plan elapsed time for wall-clock duration. Snapshots describe their recorded `asOf` time. See [Specialized Agents](Specialized-Agents).
+With specialized agents, `usage` and `turn.usage` include coordinator and delegated worker calls once. `delegation_plan` WebSocket snapshots provide per-task provider counts, attempted/missing call counts, processing/approval waiting and bounded results. Replace each plan snapshot rather than summing updates. Unknown token counts remain unavailable or partial; token subsets remain subsets. Parallel task durations overlap, so use parent turn timing or plan elapsed time for wall-clock duration. Snapshots describe their recorded `asOf` time. See [Specialized Agents](Specialized-Agents).

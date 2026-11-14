@@ -31,7 +31,7 @@ Each task stores a **prompt**: a full sentence saying what to do when it fires, 
 
 1. Agenda dispatches the due task through the server's `TurnRunner` and keeps its job lock while execution finishes or pauses.
 2. API-created jobs run on their originating thread. The server passes this binding through turn configuration to scheduling tools. CLI-created and older unbound jobs receive a new catalogued thread on each server invocation; find it through `GET /threads`.
-3. The server persists a `scheduled` event containing `jobId` and `prompt`, then ordinary progress, tool results and `done` or `approval`. All events carry the run ID and arrive through `GET /threads/:id/events`; offline clients can replay them later.
+3. The server persists a `scheduled` event containing `jobId` and `prompt`, then ordinary progress, tool results and `done` or `approval`. All events carry the run ID and arrive through the `/threads/:id/events/ws` WebSocket; offline clients can replay them later.
 4. Commands requiring approval remain paused. Read `/pending` and answer through `POST /threads/:id/resume`; the server never approves scheduled commands automatically.
 5. A busy thread or existing pending approval defers the job for 30 seconds. Deferral does not count as execution and preserves the approval. A deleted bound thread fails without being recreated; cancel its recurring job separately.
 

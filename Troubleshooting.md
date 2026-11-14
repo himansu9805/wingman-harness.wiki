@@ -100,7 +100,7 @@ The thread has no pending approval. It may already have been answered, or declin
 
 ### The stream appears all at once
 
-Subscribe to `GET /threads/:id/events`, not the POST message endpoint. POST returns `202` JSON. Some clients buffer streaming responses; use `curl -N` to watch events arrive. Cancel the subscription manually when finished.
+Connect to `/threads/:id/events/ws` with a WebSocket client, not the POST message endpoint. POST returns `202` JSON. See [HTTP API](HTTP-API) for authentication and a Node client example. Check proxy origin and token settings if the upgrade fails.
 
 ## Agent behaviour
 

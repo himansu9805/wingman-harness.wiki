@@ -30,13 +30,13 @@ The default roles are:
 | `orchestrator` | Plan requests and synthesize specialist results | Routed | Explicit memory and skill tools, private `delegate_task`; scheduling tools when enabled; no shell or web access |
 | `researcher` | Gather sourced information and evidence gaps | Powerful | OpenSERP `any_search`, `extract`, `batch_extract`, `list_engines`; no shell or memory |
 | `analyst` | Interpret supplied information | Powerful | No tools, MCP, skills or memory |
-| `operator` | Bounded command tasks | Powerful | Shared `exec_bash_command` grant under normal approvals; no MCP, skills or memory |
+| `coder` | Implement, debug and test code in the sandbox | Powerful | Shared `exec_bash_command` grant under normal approvals; no MCP, skills or memory |
 
-The operator advertises the current execution target’s command capabilities to the orchestrator. Host mode rejects heredocs and redirection; sandbox mode supports shell scripts with approval. When asked to create a file, the operator should save it using an allowed capability and verify the result before reporting a saved path.
+The coder runs approved shell scripts in the conversation sandbox, including heredocs and redirection. It inspects, implements and tests code using its explicitly granted shell tool, and reports verified paths and results. Sandbox files are not host workspace files; no host workspace is mounted by default.
 
 Capabilities are opt-in. A globally available tool or MCP profile is not inherited automatically. `useGlobalTools` and `useGlobalMcpServers` select shared capabilities; `tools` and `mcp` select capabilities private to the agent. `skills` and `memory` also control prompt context. Unknown names and inconsistent selections fail validation.
 
-Create a role with `defineAgent`, declare its explicit capabilities and `delegatedBy: ["orchestrator"]`, then register it in `agents/builtins/index.ts`. See [Core Modules](Core-Modules) for the complete example. The orchestrator explicitly lists its built-in targets: `analyst`, `operator` and `researcher`. Module assembly deduplicates those targets and adds authorized extension roles.
+Create a role with `defineAgent`, declare its explicit capabilities and `delegatedBy: ["orchestrator"]`, then register it in `agents/builtins/index.ts`. See [Core Modules](Core-Modules) for the complete example. The orchestrator explicitly lists its built-in targets: `analyst`, `coder` and `researcher`. Module assembly deduplicates those targets and adds authorized extension roles.
 
 Research and interpretation use an explicit researcher task followed by an analyst task with `dependsOn: ["research"]`. A request for collected facts can use the researcher alone; the runtime does not append an analyst automatically. The orchestrator checks statuses and evidence before replying. Failed research blocks dependent analysis, and the orchestrator has no web or shell tool with which to repeat the work itself.
 
@@ -67,9 +67,9 @@ Ready tasks run in dependency order. Tool-free workers may run concurrently. A w
 | Orchestrator `delegation.maxModelCalls` | 24 | Provider-call attempts per child across approval resumes; maximum 100 |
 | Orchestrator `delegation.timeoutMs` | 120000 | Child processing budget across resumes and queue-wait deadline; maximum 120000 |
 
-Only one orchestrator level is supported. Delegated agents must use a fixed model and cannot delegate recursively. Researcher execution is limited to 120 seconds and 24 model calls; analyst and operator select 30 seconds and 8 model calls, always bounded by the parent ceiling. Worker tool records are bounded to 32 and persisted result sizes are bounded. `execution.toolCallLimits` adds per-tool attempt limits; the researcher dispatches at most eight search requests and one engine-health check per task, with exhausted tools removed while extraction remains available. See [Research and Analysis](Research-and-Analysis). Each final task preview contains at most 4000 characters; prerequisite context uses a smaller serialized bound. Truncation is explicit.
+Only one orchestrator level is supported. Delegated agents must use a fixed model and cannot delegate recursively. Researcher execution is limited to 120 seconds and 24 model calls; analyst selects 30 seconds and 8 model calls, and coder selects 120 seconds and 8 model calls, always bounded by the parent ceiling. Worker tool records are bounded to 32 and persisted result sizes are bounded. `execution.toolCallLimits` adds per-tool attempt limits; the researcher dispatches at most eight search requests and one engine-health check per task, with exhausted tools removed while extraction remains available. See [Research and Analysis](Research-and-Analysis). Each final task preview contains at most 4000 characters; prerequisite context uses a smaller serialized bound. Truncation is explicit.
 
-Concurrency and exclusive permits are process-local. They are not a distributed cross-replica lock, OS sandbox or filesystem isolation. Continue to use a single scheduler owner per database. Execution isolation is tracked separately in #30.
+Concurrency and exclusive permits are process-local. They are not a distributed cross-replica lock, OS sandbox or filesystem isolation. Continue to use a single scheduler owner per database. Built-in command execution uses the conversation Docker sandbox; other capabilities, including host-side MCP processes, are outside it.
 
 ## Approvals, cancellation and recovery
 
@@ -85,7 +85,7 @@ A new user message abandons outstanding work. Cancellation intent is persisted b
 
 ## Events and client accounting
 
-The existing parent SSE stream carries:
+The parent conversation WebSocket stream carries:
 
 - `delegation`: child lifecycle with plan ID, task key, agent and execution IDs.
 - `agent_activity`: a child tool/skill/memory event, scoped by internal `taskId` plus `toolCallId`.
@@ -98,7 +98,7 @@ Plan elapsed time is wall-clock time. Child processing durations can overlap and
 
 The web chat displays compact task rows that expand to show objectives, prerequisites, recent tool activity, results and accounting. Commands declined by the user are labelled from persisted decisions, not guessed from result text. The CLI prints task transitions and owner-attributed approvals. Neither client creates additional conversations or repeats POSTs on reconnect.
 
-SSE replay uses `Last-Event-ID` and reads only persisted events. Child IDs remain stable across resumes. Browser state retains bounded recent tool activity; snapshots still contain every planned task and its final bounded result. Older events emitted before this feature do not gain reconstructed snapshots.
+WebSocket replay uses the `after=<thread-id>:<sequence>` query parameter and reads only persisted events. Child IDs remain stable across resumes. Browser state retains bounded recent tool activity; snapshots still contain every planned task and its final bounded result. Older events emitted before this feature do not gain reconstructed snapshots.
 
 ## Verification and examples
 

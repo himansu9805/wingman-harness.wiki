@@ -1,24 +1,18 @@
 # Docker Sandbox
 
-> This page describes sandbox changes under development; they are not yet available on `main`.
-
-Wingman can execute approved command-tool calls on the host (the default) or inside a conversation-owned Docker container. Set this in the root `.env` file:
-
-```dotenv
-COMMAND_EXECUTION_TARGET=sandbox
-```
+Wingman's built-in command tool runs only in a conversation-owned Docker sandbox. Docker CLI and a reachable daemon are required at startup; there is no host-shell fallback. PostgreSQL and the configured model services are also required. From the repository root, run `npm install` after pulling changes to install the supervisor workspace dependency. `COMMAND_EXECUTION_TARGET` is no longer used.
 
 Start Docker Desktop or Docker Engine, then start Wingman. The server builds the image from `packages/core/sandbox/Dockerfile` and creates a container when the conversation first runs a sandbox command. A conversation and its delegated agents share one persistent Bash session in that container. Commands in the same sandbox run one at a time; separate sandboxes can run concurrently.
 
 The shell runs in a pseudo-terminal (PTY). Changes to the working directory, shell variables, and exported environment carry over to later commands in the same session. Standard output and standard error are combined by the PTY; output from background processes can appear while a later command is running. The sandbox tool accepts shell scripts, including heredocs, pipes, and redirection, subject to Wingman's approval policy. The current command deadline is 90 seconds. Programs requiring interactive input are not supported by the read-only viewer and can time out.
 
-Each conversation container has a dedicated Docker bridge network, a read-only root filesystem, a 64 MiB writable `/tmp`, one CPU, a 256 MiB memory limit, a 128-process limit, no host mounts, and a non-root user with capabilities dropped and `no-new-privileges`. The image includes Python 3, Bash, Git, curl, and jq. The host environment is not forwarded. A bridge network allows outbound connections and may also reach services on the host or local network; it is not a domain allowlist. Wingman's host-side MCP servers are outside this sandbox. Docker daemon access is privileged.
+Each conversation container has a dedicated Docker bridge network, a read-only root filesystem, a 64 MiB writable `/tmp`, one CPU, a 256 MiB memory limit, a 128-process limit, no host mounts, and a non-root user with capabilities dropped and `no-new-privileges`. The image includes Python 3, Node.js, npm, Bash, Git, curl, and jq. The Node supervisor uses the pinned `node-pty` 1.2.0-beta.18; it is compiled against Alpine libraries inside the image. The host environment is not forwarded. A bridge network allows outbound connections and may also reach services on the host or local network; it is not a domain allowlist. Wingman's host-side MCP servers are outside this sandbox. Docker daemon access is privileged.
 
 ## View sandbox output
 
 Open **Sandbox**, then select **View output** for a container. The dialog displays command output through a read-only xterm.js terminal over an authenticated WebSocket. The browser cannot enter shell commands. It can resize the PTY; if multiple viewers resize it, the most recent size is used.
 
-Output is retained in a bounded buffer in the server process. A reconnect can replay retained output and reports gaps; the buffer is not a durable transcript and is lost when the server restarts. The list shows up to 100 recently used sandboxes. Commands and terminal output can contain sensitive information; anyone authorized to view the sandbox can see the retained output.
+Output is retained in a bounded buffer in the server process (up to 65,536 UTF-16 code units per sandbox and 200 sandbox buffers). A reconnect can replay retained output and reports gaps; the buffer is not a durable transcript and is lost when the server restarts. The list shows up to 100 recently used sandboxes, each with a stable aerospace-themed name, conversation and status. The output dialog shows the current container ID. The sandbox name remains stable when its container is replaced; the ID changes. Commands and terminal output can contain sensitive information; anyone authorized to view the sandbox can see the retained output.
 
 ## Session and container lifecycle
 
@@ -35,7 +29,7 @@ SANDBOX_SHUTDOWN_ACTION=retain
 
 The idle timeout is measured from the last sandbox command, with a minimum of one minute. Wingman checks on startup and every five minutes while running; active commands are protected from expiry. Expiry removes the container and temporary files. If Wingman is stopped, overdue containers are cleaned up on its next startup. `SANDBOX_SHUTDOWN_ACTION=stop` stops tracked idle containers during graceful shutdown and discards their temporary files. Deleting a conversation removes its container and dedicated network. A conversation's PTY has one server owner; another server instance cannot run commands in a separate shell for the same session.
 
-Existing containers built before the PTY supervisor was added do not contain it. Remove and recreate such a sandbox from the Sandbox page to use the persistent shell; save any files first because removal deletes `/tmp`.
+Existing containers built before the Node PTY supervisor was added do not contain the current supervisor. Remove and recreate such a sandbox from the Sandbox page to use the persistent shell; save any files first because removal deletes `/tmp`.
 
 ## Verification
 

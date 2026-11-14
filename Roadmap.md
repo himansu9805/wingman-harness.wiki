@@ -6,7 +6,7 @@ Planned work is tracked in [GitHub issues](https://github.com/himansu9805/wingma
 
 - Human approval for shell commands, using LangGraph interrupts
 - Monorepo with a shared core package
-- NestJS API streaming turns as Server-Sent Events
+- NestJS API streaming durable conversation events over WebSocket
 - Durable conversations and approvals in Postgres
 - CI and a protected `main` branch
 - [#2](https://github.com/himansu9805/wingman-harness/issues/2): explicit thread creation, catalogue, history and deletion

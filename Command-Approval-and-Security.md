@@ -1,24 +1,14 @@
 # Command Approval and Security
 
-Wingman's command tool can run commands on the host or in a Docker sandbox, depending on trusted configuration. This page explains how each target is checked.
+Wingman's built-in `exec_bash_command` tool runs only in a conversation-owned Docker sandbox. The coder agent uses the same tool and approval policy; there is no local host shell executor.
 
 ## How commands are checked
 
-`exec_bash_command` (`packages/core/src/capabilities/commands.ts`) handles every command in three steps:
+Wingman parses a command to identify a narrow allow list: `pwd`, `git status`, `git log *`, `ls *` and `docker ps *`. Only simple commands matching that list and the conservative syntax check run without approval. Matching a rule does not guarantee the executable is installed in the sandbox. Everything else, including `rm`, interpreters, pipes, heredocs, redirects, expansions and compound scripts, requires approval for the complete script. A trailing `*` in a rule matches additional arguments.
 
-1. **Select target.** Trusted configuration chooses host or sandbox; the model cannot change it.
-2. **Check.** Host commands use the argument parser and host deny/allow rules below. In sandbox mode, the full command is run by the sandbox shell: only a conservative set of simple allowlisted commands runs without approval; all other commands and shell scripts require approval.
-3. **Act.** The approved command runs on its selected target, with no fallback from sandbox to host.
+The approved script runs in the conversation's persistent Bash PTY. The default command deadline is 90 seconds. Wingman does not automatically retry an interrupted or uncertain command. An earlier host-target approval cannot authorize a sandbox command. See [Docker Sandbox](Docker-Sandbox) for lifecycle and recovery.
 
-| Verdict | Default patterns | What happens |
-| --- | --- | --- |
-| Allow | `docker ps`, `docker ps *`, `git status`, `git log *`, `ls *`, `pwd` | Runs immediately. |
-| Host deny | `rm *`, `sudo *`, `shutdown *`, `reboot *`, `kill *`, `killall *` | Blocked in host mode. In sandbox mode these commands require approval. |
-| Ask | Anything else | The turn pauses until someone approves or declines. |
-
-A trailing `*` matches any further arguments. Host mode rejects heredocs, pipes, redirection, command chaining and wildcards and executes a single argument vector without a shell. Sandbox mode supports these constructs through `/bin/sh -c`; Wingman passes the exact script as an argument and asks for approval for the complete script. Commands have a 30-second timeout. Syntax filtering is not a complete security boundary: an approved interpreter or program can still modify files accessible to its execution target. A dedicated file-writing tool is not provided by the default operator; prompting does not add one. See [Docker Sandbox](Docker-Sandbox) for sandbox restrictions.
-
-To change the rules, edit `RULESET` in `commands.ts`.
+The sandbox is a Docker container, not a comprehensive security boundary for all Wingman capabilities. It has no host mounts or Docker socket by default, but its bridge network can reach destinations allowed by Docker and the environment; there is no destination allow-list. The server, model calls and host-side MCP processes run outside the sandbox. Docker daemon access itself is privileged.
 
 ## Who answers an approval
 
@@ -26,7 +16,7 @@ To change the rules, edit `RULESET` in `commands.ts`.
 | --- | --- |
 | CLI | Asks `Execute command: "…"? [y/N]`. Ctrl+C cancels the turn. |
 | HTTP API | The persistent thread stream emits `approval`; the client calls `resume` and receives `202`. The subscription stays open. See [HTTP API](HTTP-API). |
-| Scheduled tasks | Declined automatically, because nobody may be watching. |
+| Scheduled tasks | Server runs can pause for a user decision in the originating conversation; the CLI scheduler declines approvals automatically. |
 
 An approval left unanswered is declined when the next message arrives on that thread.
 
@@ -39,7 +29,7 @@ An approval left unanswered is declined when the next message arrives on that th
 ## Limits to understand
 
 - **The allow list is trusted completely.** Anything matching it runs without asking. Keep it short and read-only.
-- **The deny list is a safety net, not a sandbox.** Commands run with your user's permissions. An approved command can do anything you could do.
+- **Approved scripts have broad access inside the sandbox.** They can modify its writable files and use its network access. Review the entire script before approving it.
 - **MCP tools aren't covered.** Tools from MCP servers run without Wingman's approval step. Only add servers you trust. Some servers, such as browser automation, are powerful.
 - **Prompt injection is possible.** Content the agent reads (web pages, files, command output) can try to steer it. Approval prompts are your check: read each command before approving it.
 

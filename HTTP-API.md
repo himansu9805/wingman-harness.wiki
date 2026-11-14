@@ -11,7 +11,11 @@ Start the NestJS server with `npm run dev:server`. It listens on `http://127.0.0
 | `GET /threads/:id/messages?limit=50&cursor=...` | `200` | `{ messages, nextCursor }` |
 | `POST /threads/:id/messages` | `202` | `{ runId }`; body `{ message }` |
 | `POST /threads/:id/resume` | `202` | `{ runId }`; body `{ answers: { "<approval-id>": true } }` |
-| `GET /threads/:id/events` | `200` | Persistent SSE subscription |
+| `GET /threads/:id/events/ws` | `101` | Authenticated, read-only WebSocket subscription |
+| `GET /sandboxes` | `200` | Sandbox list and monitoring availability |
+| `POST /sandboxes/:threadId/stop` | `201` | Stop a sandbox container |
+| `DELETE /sandboxes/:threadId` | `200` | Remove a sandbox container |
+| `GET /sandboxes/:threadId/output/ws` | `101` | Read-only terminal WebSocket; resize messages only |
 | `GET /threads/:id/pending` | `200` | `[{ id, command }]` |
 | `DELETE /threads/:id` | `204` | Idempotent deletion |
 
@@ -26,38 +30,37 @@ sequenceDiagram
     participant R as Turn runner
     participant G as Harness
     participant P as Postgres journal
-    C->>S: GET /threads/:id/events
+    C->>S: WebSocket /threads/:id/events/ws
     C->>S: POST /threads/:id/messages
     S->>R: Reserve thread and accept turn
     S-->>C: 202 {runId}
     R->>G: startTurn
     G->>P: Await persistence of progress events
-    P-->>C: SSE route, tool_call
+    P-->>C: WebSocket route, tool_call
     G->>G: Save approval interrupt in checkpointer
     R->>P: Persist approval event
-    P-->>C: SSE approval
+    P-->>C: WebSocket approval
     C->>S: POST /threads/:id/resume with all answers
     S-->>C: 202 {newRunId}
     R->>G: resumeTurn
     G->>G: Execute approved tool
     G->>P: Persist tool_result and done
-    P-->>C: SSE tool_result, done
+    P-->>C: WebSocket tool_result, done
 ```
 
-The diagram's Postgres-to-client arrows represent the server reading the journal and sending SSE. Disconnecting either the POST caller or an SSE listener leaves the turn running. Multiple clients can watch the same thread independently. A thread permits one active send, resume or delete; other threads can run concurrently.
+The diagram's Postgres-to-client arrows represent the server reading the journal and sending WebSocket events. Disconnecting either the POST caller or a WebSocket listener leaves the turn running. Multiple clients can watch the same thread independently. A thread permits one active send, resume or delete; other threads can run concurrently.
 
 An approval pauses execution and releases the runner's reservation. Resume requires exactly one boolean answer for every current approval ID. `false` declines. Resume validation finishes before acceptance, so invalid answers remain normal HTTP errors. A new message declines abandoned approvals before starting a new turn; use resume to continue them. Allow-listed commands complete without an approval.
 
 ## Event format and reconnects
 
-```text
-id: <thread-id>:42
-event: done
-data: {"type":"done","text":"Task finished","runId":"<run-id>"}
+A durable event is sent as a JSON WebSocket frame:
 
+```json
+{"type":"event","id":"<thread-id>:42","event":{"type":"done","text":"Task finished","runId":"<run-id>","createdAt":"<timestamp>"}}
 ```
 
-Every data object contains `type` and `runId`. Use `runId` to associate events with the accepted message or resume. Approval IDs identify graph interrupts; `toolCallId` identifies a tool invocation. They are different identifiers.
+Every event payload includes `type`, `runId` and its persisted `createdAt`. Use `runId` to associate events with the accepted message or resume. Approval IDs identify graph interrupts; `toolCallId` identifies a tool invocation.
 
 | Event | Additional fields | Meaning |
 | --- | --- | --- |
@@ -73,41 +76,41 @@ Every data object contains `type` and `runId`. Use `runId` to associate events w
 
 The subscription stays open after terminal events. Track terminal state per run, rather than treating connection closure as completion. A scheduled turn uses the same progress and approval events as a user turn.
 
-Reconnect with `Last-Event-ID: <thread-id>:<sequence>` to receive events strictly after that ID. Without the header, replay starts at the beginning. Sequence values are decimal strings, so preserve their exact text rather than converting them to JavaScript numbers. Cursors for another thread, malformed cursors and cursors ahead of the journal return `400` before stream headers are sent.
+### Reconnect and authentication
 
-A browser client should save its last processed event ID, deduplicate replayed IDs, and reconnect after network errors. Native `EventSource` cannot set the required bearer header; use fetch streaming or an SSE client that supports headers. The server permits `Last-Event-ID` in CORS requests from `WEB_ORIGIN`.
+Connect to `ws://127.0.0.1:3000/threads/<thread-id>/events/ws` with `Authorization: Bearer <WINGMAN_API_TOKEN>`. Reconnect with `?after=<thread-id>:<sequence>` to receive events strictly after that ID. URL-encode the cursor when constructing the URL. Without `after`, replay starts at the beginning. Keep sequence values as decimal strings; do not convert them to JavaScript numbers.
 
-The server reads pages of at most 100 rows and waits for socket backpressure. It sends comment heartbeats every 15 seconds when caught up; heartbeats have no event ID. A stalled socket is closed after 10 seconds waiting for drain. Closing the connection or deleting its thread ends the subscription.
+The server captures a replay boundary at subscription time and emits `{"type":"replay_complete","cursor":"<thread-id>:<sequence>"}` before live events. The client should save the last processed event ID, ignore duplicates and reconnect after transient failures. The stream remains open across turns. The server polls the journal in pages of up to 100 events, sends WebSocket ping frames, and closes slow or disconnected clients. Missing or deleting threads close with `4404`; invalid cursors close with `4400`; invalid tokens close with `4401`. A `stream_error` JSON frame can precede the close. If an `Origin` header is present it must match `WEB_ORIGIN`.
 
-## Curl walkthrough
+The browser cannot set an authorization header on its WebSocket directly. The Wingman web app connects through its same-origin `/api` proxy, which validates the origin and adds the server-side token. Never put the token in a browser URL.
+
+### Example with Node.js
+
+From the repository root, after `npm install`, export `THREAD_ID` and `WINGMAN_API_TOKEN`, then use the installed `ws` package:
 
 ```bash
-curl http://127.0.0.1:3000/threads \
-  -H "Authorization: Bearer $WINGMAN_API_TOKEN" \
-  -H "Content-Type: application/json" -d '{}'
-export THREAD_ID='<returned-id>'
-
-# Leave this running in one terminal.
-curl -N "http://127.0.0.1:3000/threads/$THREAD_ID/events" \
-  -H "Authorization: Bearer $WINGMAN_API_TOKEN"
-
-# Use another terminal for messages and approval answers.
-curl "http://127.0.0.1:3000/threads/$THREAD_ID/messages" \
-  -H "Authorization: Bearer $WINGMAN_API_TOKEN" \
-  -H "Content-Type: application/json" -d '{"message":"run uptime"}'
-curl "http://127.0.0.1:3000/threads/$THREAD_ID/resume" \
-  -H "Authorization: Bearer $WINGMAN_API_TOKEN" \
-  -H "Content-Type: application/json" -d '{"answers":{"<approval-id>":true}}'
-
-# Reconnect after saving the last received ID.
-curl -N "http://127.0.0.1:3000/threads/$THREAD_ID/events" \
-  -H "Authorization: Bearer $WINGMAN_API_TOKEN" \
-  -H "Last-Event-ID: $THREAD_ID:42"
+node --input-type=module -e '
+  import WebSocket from "ws";
+  const url = new URL(`ws://127.0.0.1:3000/threads/${encodeURIComponent(process.env.THREAD_ID)}/events/ws`);
+  if (process.env.AFTER) url.searchParams.set("after", process.env.AFTER);
+  const socket = new WebSocket(url, { headers: { Authorization: `Bearer ${process.env.WINGMAN_API_TOKEN}` } });
+  socket.on("message", (data) => console.log(data.toString()));
+  socket.on("error", (error) => console.error(error.message));
+  socket.on("close", (code, reason) => console.log("closed", code, reason.toString()));
+'
 ```
+
+In another terminal, send a message using `POST /threads/<thread-id>/messages` with JSON `{"message":"run uptime"}` and the bearer token. It returns `202 {"runId":"..."}`; progress, approvals and completion arrive over the WebSocket. Use `POST /threads/<thread-id>/resume` with every pending approval ID to continue.
+
+### Sandbox terminal stream
+
+Connect to `ws://127.0.0.1:3000/sandboxes/<thread-id>/output/ws` using the bearer header. The first frame is `{"type":"ready","cursor":{"generation":"<uuid>","sequence":0},"gap":false}`; retained and live output frames have `type: "output"`, `generation`, `sequence`, `text`, and a `kind` such as `command.started`, `output` or `command.completed`. Reconnect using `?after=<generation>:<sequence>`. A `gap: true` ready frame means retained output is incomplete. Terminal output is bounded and process-local, unlike the durable conversation journal.
+
+Clients may send only `{"type":"resize","cols":100,"rows":40}` (20–500 columns, 5–200 rows). The server responds with `resize.accepted`; other input closes the stream. This is a read-only viewer, not an interactive shell. See [Docker Sandbox](Docker-Sandbox).
 
 ## Catalogue and history
 
-Catalogue entries contain `id`, `title`, `createdAt` and `updatedAt`. The first message sets the title to its first 80 trimmed Unicode code points. Later messages preserve it. Scheduled standalone runs also receive catalogue entries.
+Catalogue entries contain `id`, `title`, `createdAt` and `updatedAt`. The first message sets a fallback title from its first 80 trimmed Unicode code points. An asynchronous title generator can replace it; later messages do not reset it. Scheduled standalone runs also receive catalogue entries.
 
 Catalogue pages sort by descending activity timestamp, then ID. History returns the newest page in chronological order; prepend older pages. History cursors pin a checkpoint snapshot. Limits are 1–100, defaulting to 20 threads or 50 messages. `nextCursor: null` means the end. Return cursors unchanged to their corresponding endpoint.
 
@@ -115,7 +118,7 @@ History exposes user and assistant messages and attaches tool results to assista
 
 ## Errors, deletion and durability
 
-`400` means invalid input or cursor; `401` means invalid authentication; `404` means missing thread; `409` means the thread is busy, deletion is incomplete, or no approval is pending. Shutdown rejects new runner work with `503`. An accepted turn reports execution failure through a persisted `error` event, with details in server logs. Transport failures close SSE so clients can reconnect.
+`400` means invalid input or cursor; `401` means invalid authentication; `404` means missing thread; `409` means the thread is busy, deletion is incomplete, or no approval is pending. Shutdown rejects new runner work with `503`. An accepted turn reports execution failure through a persisted `error` event, with details in server logs. Transport failures close the WebSocket so clients can reconnect.
 
 DELETE removes checkpoints, catalogue metadata and events without executing pending tools. A durable deletion marker blocks other operations while partially failed deletion is retried. Global memory and scheduled jobs remain. A job bound to a deleted thread fails instead of recreating it; cancel unwanted recurring jobs separately.
 
@@ -123,29 +126,21 @@ Run a single API server and one scheduler owner per database. Thread reservation
 
 ## Bruno
 
-Open `apps/server/bruno`, select `local`, and set its secret `token`.
-
-1. Run **0 Create thread**; it saves `threadId`.
-2. Open **8 Events** as a long-lived subscription. Run **2 Send message** separately; its response is `202` and saves `runId`.
-3. When an approval event arrives, run **1 Pending** to save the first `approvalId`, then choose **3 Approve** or **4 Deny**. Supply all IDs manually if several approvals are pending. Resume returns `202`; watch Events for the result.
-4. Stop Events manually. Copy a received ID into `lastEventId`, then use **9 Replay events** to verify reconnects. This connection also stays open.
-5. Use **5 History**, **6 List threads**, and **7 Delete thread**. Repeated deletion returns `204`. Error examples cover invalid requests and missing credentials.
-
-Use the collection interactively. Long-lived subscriptions and alternative approval branches are not suited to a blind sequential collection run.
+Open `apps/server/bruno`, select `local` and set its secret `token`. Use the collection for thread creation, message submission, pending approvals, resume, history and task APIs. Message and resume requests return `202`; use the WebSocket client above or the web app to observe events. The former SSE event and replay requests have been removed.
 
 ## Run timing and token usage
 
-See [Run Metadata](Run-Metadata) for the backend contract implemented in #26, including `GET /threads/:threadId/runs`, durable SSE metadata snapshots, approval waiting, and provider token counts. Available on `main` since PR #27.
+See [Run Metadata](Run-Metadata) for the backend contract implemented in #26, including `GET /threads/:threadId/runs`, durable WebSocket metadata snapshots, approval waiting, and provider token counts. Available on `main` since PR #27.
 
 ## Scheduled task management
 
-See [Scheduled Tasks](Scheduled-Tasks#http-task-management) for the task listing, cancellation and persisted execution-history contract available on `main` since PR #31. The web view is being implemented on `feat/8-react-web-app` under #28; see the Scheduled Tasks page for its workflow.
+See [Scheduled Tasks](Scheduled-Tasks#http-task-management) for the task listing, cancellation and persisted execution-history contract available on `main` since PR #31. See the Scheduled Tasks page for the web workflow.
 
 ## Delegated execution (PR #37)
 
 Specialized agents use the shared runtime and durable task-plan machinery described in [Specialized Agents](Specialized-Agents).
 
-The specialized-agent branch adds `delegation`, `agent_activity` and complete `delegation_plan` snapshots to the existing SSE endpoint. Message/resume acceptance remains `202 {runId}`; human approval still uses GET pending and POST resume. Pending approvals include `execution: {agentId, taskId, toolCallId}`. IDs are opaque and the exact current batch must be answered. A plan pause does not complete the user turn.
+Specialized agents emit `delegation`, `agent_activity` and complete `delegation_plan` snapshots to the existing WebSocket stream. Message/resume acceptance remains `202 {runId}`; human approval still uses GET pending and POST resume. Pending approvals include `execution: {agentId, taskId, toolCallId}`. IDs are opaque and the exact current batch must be answered. A plan pause does not complete the user turn.
 
 Replace snapshots by `planId`; match child tool calls by `(taskId, toolCallId)`. Results and final responses stay in this conversation. Run totals already include workers; child snapshots are a breakdown, not additional usage. Full contracts, fields, limits and examples are in [Specialized Agents](Specialized-Agents).
 

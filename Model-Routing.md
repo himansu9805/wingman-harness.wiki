@@ -13,7 +13,7 @@ values are rounded; the API retains the original numbers.
 
 ## Route event
 
-The server forwards core's `route` event on the existing SSE stream:
+The server forwards core's `route` event on the conversation WebSocket stream:
 
 ```json
 {
@@ -58,6 +58,6 @@ OpenAI-compatible `/v1` base URL.
 ## Verification
 
 Automated tests cover CLI formatting, unchanged zero and small positive
-confidence values, probability preservation in core events and HTTP SSE,
+confidence values, probability preservation in core events and the WebSocket stream,
 and compatibility with events missing probabilities. Run `npm test` from
 the repository root. See [Automated tests](Testing).

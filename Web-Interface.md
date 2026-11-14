@@ -44,13 +44,19 @@ Choose **Scheduled** to view tasks and select a row to open its detail dialog. *
 
 The conversation sidebar reads the backend `hasScheduledTasks` flag to display a clock indicator. The thread catalogue refreshes periodically and through its Refresh control.
 
+## Sandbox terminal
+
+Choose **Sandbox** to see conversation sandboxes, their aerospace names, conversations and container statuses. Select **View output** for a read-only terminal. The dialog shows the current container ID and connection state; it streams the actual PTY output and resizes with the dialog. Command input remains controlled by the agent tool and approvals.
+
+The actions menu can stop or remove a container. Both actions discard its temporary files after active work settles. Save anything needed before doing so. A later command can restart or replace the container. See [Docker Sandbox](Docker-Sandbox) for lifecycle, networking and recovery details.
+
 ## Delegated work (PR #37)
 
 Specialized agents use the shared runtime and durable task-plan machinery described in [Specialized Agents](Specialized-Agents).
 
-The specialized-agent branch shows a compact list of delegated tasks in the originating assistant turn. Expand a task to inspect its objective, dependencies, result, recent tool activity and usage/timing. Pending and blocked tasks remain visible. Approval prompts identify the responsible task and agent; multiple commands receive independent decisions before Submit decisions. Persisted user declines are labelled explicitly.
+The web app shows a compact list of delegated tasks in the originating assistant turn. Expand a task to inspect its objective, dependencies, result, recent tool activity and usage/timing. Pending and blocked tasks remain visible. Approval prompts identify the responsible task and agent; multiple commands receive independent decisions before Submit decisions. Persisted user declines are labelled explicitly.
 
-Reconnecting replays the existing SSE journal and replaces complete plan snapshots. It never resubmits messages or approvals. Child token totals are already included in the turn footer; parallel durations are not additive. Keyboard-accessible disclosure buttons preserve independent task expansion. See [Specialized Agents](Specialized-Agents) for state and failure semantics.
+Reconnecting replays the durable event journal over WebSocket and replaces complete plan snapshots. It never resubmits messages or approvals. Child token totals are already included in the turn footer; parallel durations are not additive. Keyboard-accessible disclosure buttons preserve independent task expansion. See [Specialized Agents](Specialized-Agents) for state and failure semantics.
 
 ## Tool and delegation order
 

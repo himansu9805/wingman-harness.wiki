@@ -28,6 +28,17 @@ The classifier is different. Routing uses [`@langchain/typesafe`](https://www.np
 | `SCHEDULER_ENABLED` | No | `true` enables [scheduled tasks](Scheduled-Tasks). Requires Postgres. |
 | `WINGMAN_HOME` | No | Directory holding `.env`, `skills/`, `mcp.config.json` and `memory.lbug`. Defaults to the repository root. |
 
+## Docker sandbox
+
+Docker CLI and a reachable daemon are required for the built-in shell tool. The image is built at runtime from `packages/core/sandbox/Dockerfile`; the repository must remain available under `WINGMAN_HOME`. There is no host-shell mode and `COMMAND_EXECUTION_TARGET` is no longer used.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SANDBOX_IDLE_TIMEOUT_HOURS` | `24` | Idle retention; minimum `1/60` hour. Expiry removes the container and its temporary files. |
+| `SANDBOX_SHUTDOWN_ACTION` | `retain` | `retain` or `stop` for graceful shutdown; stopped containers lose temporary files. |
+
+See [Docker Sandbox](Docker-Sandbox) for networking, limits, recovery and how to save files before removal.
+
 ## HTTP server
 
 | Variable | Required | Description |
